@@ -1,17 +1,8 @@
-// Run after bun run build. Generates exercises through the app's generation
-// path, exports LilyPond and MIDI the way the Write room does, parses both
-// exports back, and checks every note against an independent implementation
-// of the rules in plans/counterpoint-profiles.md (profile tier) and the
-// broader textbook rules in src/counterpoint-species-definitions.md
-// (textbook tier). Profile violations fail the script; textbook findings are
-// reported for classification.
-//
-//   bun test/exercise-audit.mjs [outputDir] [--count N] [--seed-base N] [--json]
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-globalThis.window ??= {}; // the exporter returns text instead of writing a file in a browser
+globalThis.window ??= {};
 const core = await import('../dist/proto/shared/core.js');
 const { generatePhrase } = await import('../dist/proto/shared/studio.js');
 const { midiBytes } = await import('../dist/proto/shared/midi.js');
@@ -25,7 +16,6 @@ const seedBase = Number(flag('--seed-base', 1000));
 const asJson = args.includes('--json');
 mkdirSync(outDir, { recursive: true });
 
-// --- exercise matrix: every species x every mode, cycling keys, meters, lengths
 const VARIANTS = [
 	{ time: '4/4', measures: 4 },
 	{ time: '3/4', measures: 4 },
@@ -45,7 +35,6 @@ export function exerciseSpecs(n = 40, base = 1000) {
 	return specs;
 }
 
-// --- LilyPond re-parse (absolute pitches, Dutch names, unmarked c = c3 = 27)
 const LETTERS = 'cdefgab';
 const LETTER_SEMIS = [0, 2, 4, 5, 7, 9, 11];
 function parseLyPitch(token) {
@@ -78,7 +67,6 @@ function lyVariable(source, name) {
 	return m[1];
 }
 
-// --- MIDI parse (format 1, no running status needed but supported)
 function parseMidi(bytes) {
 	let p = 0;
 	const u32 = () => (bytes[p++] << 24 | bytes[p++] << 16 | bytes[p++] << 8 | bytes[p++]) >>> 0;
@@ -109,7 +97,6 @@ function parseMidi(bytes) {
 	return { format, ppq, tracks };
 }
 
-// --- music helpers
 const CONSONANT = new Set([0, 3, 4, 7, 8, 9]);
 const isConsonant = i => CONSONANT.has(i % 12);
 const isPerfect = i => i % 12 === 0 || i % 12 === 7;
@@ -124,7 +111,6 @@ function regularSpelling(a, b) {
 	return [0, 3, 4].includes(s % 7) ? st === base : st === base || st === base - 1;
 }
 function sounding(voice) {
-	// merge ties into melodic notes
 	const out = [];
 	for (const e of voice) {
 		if (e.pitch === null) continue;
@@ -163,7 +149,6 @@ function classify(segs, k) {
 	return 'unclassified';
 }
 
-// --- the independent checker
 const ALLOWED = { 2: ['passing'], 3: ['passing', 'neighbor', 'cambiata'], 4: ['suspension', 'passing'], 5: ['passing', 'neighbor', 'suspension', 'cambiata'] };
 export function checkExercise({ species, mode, time, upper, lower }) {
 	const out = [];
@@ -174,7 +159,6 @@ export function checkExercise({ species, mode, time, upper, lower }) {
 	const P = (...a) => add('profile', ...a), T = (...a) => add('textbook', ...a);
 	const cp = upper, cf = lower;
 
-	// structure
 	for (const [name, v] of [['upper', cp], ['lower', cf]]) {
 		let end = 0;
 		v.forEach((e, i) => {
@@ -188,7 +172,6 @@ export function checkExercise({ species, mode, time, upper, lower }) {
 	const cfDur = cf[0].duration;
 	cf.forEach(c => { if (c.pitch === null || Math.abs(c.duration - cfDur) > 1e-9) P('cantusRhythm', c.start, `cantus note of ${cfDur}`, c.pitch === null ? 'rest' : String(c.duration)); });
 
-	// rhythm per species
 	const cpIn = c => cp.filter(e => e.start >= c.start - 1e-9 && e.start < c.start + c.duration - 1e-9);
 	if (species <= 4) {
 		const n = { 1: 1, 2: 2, 3: 4, 4: 2 }[species];
@@ -206,12 +189,10 @@ export function checkExercise({ species, mode, time, upper, lower }) {
 	}
 
 	const segs = align(cp, cf);
-	// opening and closing
 	const first = segs[0], last = segs.at(-1);
 	if (!isPerfect(first.interval)) P('beginsPerfect', first.start, 'unison, fifth, or octave', intervalName(first.interval));
 	if (last.interval % 12 !== 0) P('endsPerfect', last.start, 'unison or octave', intervalName(last.interval));
 
-	// vertical rules
 	segs.forEach((a, k) => {
 		if (a.event.pitch < a.cf.pitch) P('crossing', a.start, 'counterpoint above cantus', `${a.event.pitch} below ${a.cf.pitch}`);
 		if (a.interval > 16) P('spacing', a.start, 'at most 16 semitones', `${a.interval}`);
@@ -227,7 +208,6 @@ export function checkExercise({ species, mode, time, upper, lower }) {
 			if (Math.abs(cpMove) > 2 && Math.abs(cfMove) > 2 && Math.sign(cpMove) === Math.sign(cfMove)) T('skipsSameDirection', a.start, 'not both voices skipping the same way', `cp ${cpMove}, cf ${cfMove}`);
 			if (a.interval % 12 === 0 && Math.abs(cpMove) > 2) T('leapIntoOctave', a.start, 'step into unison or octave', `leap of ${cpMove} into ${intervalName(a.interval)}`);
 		}
-		// dissonance
 		if (!isConsonant(a.interval)) {
 			const kind = classify(segs, k);
 			const strong = a.beatPos < 1e-9;
@@ -236,12 +216,10 @@ export function checkExercise({ species, mode, time, upper, lower }) {
 			else if (!strong && !ALLOWED[species].includes(kind)) P('dissonanceTreatment', a.start, `one of ${ALLOWED[species].join('/')}`, `${intervalName(a.interval)} is ${kind}`);
 			if ((species === 3 || species === 5) && Math.abs(a.beatPos - 0.5) < 1e-9 && !(species === 5 && kind === 'suspension')) P('metric', a.start, 'consonance on third subdivision', intervalName(a.interval));
 		}
-		// unisons
 		if (a.interval === 0 && k !== 0 && k !== segs.length - 1) {
 			if (species === 1 || (species <= 3 && a.beatPos < 1e-9)) T('midUnison', a.start, 'unison only at the ends', 'unison');
 		}
 	});
-	// repeated interval classes (first species textbook rule: no interval more than three times in a row)
 	if (species === 1) {
 		let run = 1;
 		for (let k = 1; k < segs.length; k++) {
@@ -249,7 +227,6 @@ export function checkExercise({ species, mode, time, upper, lower }) {
 			if (run === 4) T('intervalRun', segs[k].start, 'at most three equal intervals in a row', `${intervalName(segs[k].interval)} x4`);
 		}
 	}
-	// successive accented perfects (species 2 textbook)
 	if (species === 2 || species === 3) {
 		const down = segs.filter(s => s.beatPos < 1e-9);
 		for (let k = 1; k < down.length - 1; k++) if (isPerfect(down[k].interval) && down[k].interval % 12 === down[k - 1].interval % 12 && down[k].event.pitch !== down[k - 1].event.pitch) T('accentedPerfects', down[k].start, 'no successive accented fifths or octaves', `${intervalName(down[k - 1].interval)} then ${intervalName(down[k].interval)}`);
@@ -264,7 +241,6 @@ export function checkExercise({ species, mode, time, upper, lower }) {
 		}
 	}
 
-	// melodic rules on both voices
 	for (const [name, v] of [['upper', cp], ['lower', cf]]) {
 		const n = sounding(v);
 		for (let i = 1; i < n.length; i++) {
@@ -282,25 +258,21 @@ export function checkExercise({ species, mode, time, upper, lower }) {
 				if (ad > 2 && Math.abs(next) > 2 && Math.sign(next) === Math.sign(d) && !isConsonant(Math.abs(n[i + 1].pitch - a.pitch))) T('skipOutline', b.start, `${name}: consecutive skips outline a consonance`, intervalName(Math.abs(n[i + 1].pitch - a.pitch)));
 			}
 		}
-		// climax
 		const max = Math.max(...n.map(e => e.pitch)), peaks = n.filter(e => e.pitch === max);
 		if (peaks.length > 1) T('singleClimax', peaks[1].start, `${name}: one highest note`, `${peaks.length} notes at ${max}`);
 		else if (name === 'lower' && (n.indexOf(peaks[0]) === 0 || n.indexOf(peaks[0]) === n.length - 1)) T('climaxPlacement', peaks[0].start, 'climax away from the ends', 'climax at an end');
 		if (name === 'lower' && max - Math.min(...n.map(e => e.pitch)) > 12) T('cantusRange', 0, 'cantus within an octave', `${max - Math.min(...n.map(e => e.pitch))} semitones`);
-		// direction runs: more than four consecutive moves one way
 		let run = 0, dir = 0;
 		for (let i = 1; i < n.length; i++) {
 			const s = Math.sign(n[i].pitch - n[i - 1].pitch);
 			run = s !== 0 && s === dir ? run + 1 : 1; dir = s;
 			if (run === 5 && name === 'lower') T('directionRun', n[i].start, 'at most four cantus notes in one direction', 'five or more');
 		}
-		// tritone outline between turning points
 		for (let i = 1; i < n.length - 1; i++) for (let j = i + 2; j < n.length - 1; j++) {
 			const turn = k => (n[k].pitch - n[k - 1].pitch) * (n[k + 1].pitch - n[k].pitch) < 0;
 			if (turn(i) && turn(j) && Math.abs(n[j].pitch - n[i].pitch) === 6 && n.slice(i, j + 1).every((e, m, arr) => m === 0 || Math.sign(e.pitch - arr[m - 1].pitch) === Math.sign(n[j].pitch - n[i].pitch))) T('tritoneOutline', n[i].start, `${name}: no outlined tritone`, `${n[i].pitch} to ${n[j].pitch}`);
 		}
 	}
-	// cadence
 	const cpN = sounding(cp), cfN = sounding(cf);
 	const cpMove = cpN.at(-1).pitch - cpN.at(-2).pitch, cfMove = cfN.at(-1).pitch - cfN.at(-2).pitch;
 	if (!isStep(cpMove) || !isStep(cfMove) || Math.sign(cpMove) === Math.sign(cfMove)) P('cadence', cpN.at(-1).start, 'contrary steps into the final', `cp ${cpMove}, cf ${cfMove}`);
@@ -310,32 +282,23 @@ export function checkExercise({ species, mode, time, upper, lower }) {
 		const tonicLetter = cpN.at(-1).spelling.letter, lead = cpN.at(-2).spelling.letter;
 		if (LETTERS[(LETTERS.indexOf(tonicLetter) + 6) % 7] !== lead) P('leadingToneSpelling', cpN.at(-2).start, 'raised seventh degree letter', lead);
 	}
-	// species-specific cadence formulas from the definitions document (cf lower)
 	const pen = segs.filter(s => s.cfIndex === cf.length - 2);
 	if (species === 2 || species === 3) {
 		const lastPen = pen.at(-1);
 		if (lastPen && lastPen.interval % 12 !== 9) T('cadenceFormula', lastPen.start, 'major sixth before the octave', intervalName(lastPen.interval));
 	}
 	if (species === 4 && pen.length === 2 && !(pen[0].interval % 12 === 10 && pen[1].interval % 12 === 9)) T('cadenceFormula', pen[0].start, 'seventh resolving to sixth', `${intervalName(pen[0].interval)} to ${intervalName(pen[1].interval)}`);
-	// contrary-motion share (informational)
 	let contrary = 0, moves = 0;
 	segs.forEach((a, k) => { const p = segs[k - 1]; if (p && p.cfIndex !== a.cfIndex) { moves++; const x = a.event.pitch - p.event.pitch, y = a.cf.pitch - p.cf.pitch; if (x * y < 0) contrary++; } });
 	return { violations: out, stats: { contrary, moves, segments: segs.length } };
 }
 
-// --- sensitivity check against the historical Fux fixtures: the D-dorian first-species
-// model satisfies the student profile; the E-phrygian one ends with a whole-tone ascent.
 import { readFileSync } from 'node:fs';
 function fixtureVoices(file) {
 	const src = readFileSync(join('tests/fixtures/examples', file), 'utf8');
 	const block = n => parseLyBlock(src.match(new RegExp(`${n}\\s*=\\s*\\{([^}]*)\\}`))[1]);
 	return { species: 1, mode: 'major', time: '4/1', upper: block('counterpoint'), lower: block('cantusFirmus') };
 }
-// Hand-written two-voice exercises in C major (A minor where marked), cantus
-// below. Each clean line passes the profile tier; each broken line changes
-// one or two notes of a clean line and must report exactly the listed
-// profile rules, so a dropped or misfiring check changes the set.
-//   [species, mode, cantus, counterpoint, expected profile rules]
 const SELF_CHECK = [
 	[1, 'major', "c'1 d'1 e'1 f'1 d'1 c'1", "g'1 f'1 g'1 a'1 b'1 c''1", []],
 	[1, 'major', "c'1 d'1 e'1 f'1 d'1 c'1", "e'1 f'1 g'1 a'1 b'1 c''1", ['beginsPerfect']],
@@ -385,7 +348,6 @@ export function selfCheck() {
 	}
 }
 
-// --- run
 if (import.meta.main) { selfCheck(); await run(); }
 async function run() {
 const results = [];
@@ -393,25 +355,22 @@ const table = [];
 for (const spec of exerciseSpecs(count, seedBase)) {
 	const r = generatePhrase(spec);
 	const name = `${String(results.length + 1).padStart(2, '0')}-s${spec.species}-${spec.key.replace('#', 's')}-${spec.mode}-${spec.time.replace('/', '-')}-${spec.measures}bars`;
-	const log = console.log; console.log = () => {}; // the exporter logs to stdout, which would corrupt --json output
+	const log = console.log; console.log = () => {};
 	const ly = await core.toLilyPond([r], { title: name, composer: 'lilypoint' }).finally(() => { console.log = log; });
 	const midi = midiBytes([r], 80);
 	writeFileSync(join(outDir, `${name}.ly`), ly);
 	writeFileSync(join(outDir, `${name}.mid`), midi);
 
-	// exports must round-trip to the generated events
 	const upper = parseLyBlock(lyVariable(ly, 'topPhraseOne')), lower = parseLyBlock(lyVariable(ly, 'bottomPhraseOne'));
 	const keyMatch = ly.match(/\\key\s+(\S+)\s+\\(major|minor)/);
 	assert.equal(keyMatch?.[2], spec.mode, `${name}: LilyPond mode`);
 	assert.ok(ly.includes(`\\time ${spec.time}`), `${name}: LilyPond time signature`);
 	const expectEvents = (parsed, voice) => {
-		// LilyPond splits at barlines, so compare merged sounding notes and total duration
 		const want = sounding(voice.map(e => ({ pitch: e.pitch, start: e.onset / core.TICKS_PER_WHOLE, duration: e.ticks / core.TICKS_PER_WHOLE, tied: e.tied })));
 		const got = sounding(parsed);
 		assert.deepEqual(got.map(e => [e.pitch, +e.start.toFixed(6), +e.duration.toFixed(6)]), want.map(e => [e.pitch, +e.start.toFixed(6), +e.duration.toFixed(6)]), `${name}: LilyPond notes round-trip`);
 		assert.equal(parsed.at(-1).start + parsed.at(-1).duration, r.totalTicks / core.TICKS_PER_WHOLE, `${name}: LilyPond total duration`);
 		parsed.forEach(e => { if (e.pitch !== null) assert.ok(e.spelling, 'spelling'); });
-		// spelling matches the generator's spelling
 		const gen = voice.filter(e => !e.rest);
 		for (const e of got) { const g = gen.find(x => Math.abs(x.onset / core.TICKS_PER_WHOLE - e.start) < 1e-9); assert.deepEqual([e.spelling.letter, e.spelling.accidental, e.spelling.octave], [g.spelling.letter, g.spelling.accidental, g.spelling.octave], `${name}: spelling at ${e.start}`); }
 	};

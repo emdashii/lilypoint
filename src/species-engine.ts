@@ -67,11 +67,10 @@ export interface EngineOptions {
 const CONSONANT = new Set([0, 3, 4, 7, 8, 9]);
 /** Melodic intervals the generator may write (semitones; sign = direction). */
 const MELODIC_DELTAS = [1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 7, -7, 8, 12, -12];
-const MAX_SPACING = 16; // generator keeps to the textbook tenth
+const MAX_SPACING = 16;
 
 type Obligation =
 	| { kind: 'none' }
-	/** next pitch must move by step in this direction (passing/neighbor/suspension) */
 	| { kind: 'step'; dir: 1 | -1; consonant?: boolean };
 
 export class SpeciesEngine {
@@ -143,10 +142,8 @@ export class SpeciesEngine {
 		const prev = index > 0 ? assignment[index - 1] : null;
 		const prevSlot = index > 0 ? slots[index - 1] : null;
 
-		// Base pitch set
 		let pitches: number[];
 		if (isFirst) {
-			// Perfect consonance above (or at) the opening CF note
 			pitches = [cfPitch, cfPitch + 7, cfPitch + 12].filter(p => this.inScale(p));
 		} else if (obligation.kind === 'step') {
 			pitches = [prev!.pitch + obligation.dir, prev!.pitch + 2 * obligation.dir]
@@ -157,8 +154,6 @@ export class SpeciesEngine {
 		}
 
 
-		// Alter degree seven only at the final approach. Natural minor remains
-		// available elsewhere, so an augmented second is not added to the scale.
 		if (index === slots.length - 2 && this.options.minor) {
 			const tonicClass = ((this.cf.at(-1)! % 12) + 12) % 12;
 			for (let p = 0; p <= 87; p++) if ((p + 1) % 12 === tonicClass &&
@@ -177,14 +172,12 @@ export class SpeciesEngine {
 			const intervalMod = ((interval % 12) + 12) % 12;
 			const strong = slot.beatPos === 0;
 
-			// Range: never cross below the CF; unison only at the very ends
 			if (interval < 0) return;
 			if (slot.mustTieFromPrev && !tiesPrev) return;
 			if (slot.mustSuspend && CONSONANT.has(intervalMod)) return;
 			if (interval === 0 && !isFirst && !isFinal) return;
 			if (interval > MAX_SPACING) return;
 
-			// Final note: octave or unison with the final CF note, approached by step
 			if (isFinal) {
 				if (intervalMod !== 0) return;
 				if (prev !== null) {
@@ -224,12 +217,10 @@ export class SpeciesEngine {
 			if (!consonant) {
 				if (isFirst || isFinal) return;
 				if (tiesPrev) {
-					// Suspension: tied dissonance on the downbeat resolves down by step
 					if (!strong) return;
 					if (!prev || !prevSlot || !CONSONANT.has(Math.abs(prev.pitch - this.cf[prevSlot.cfIndex]) % 12)) return;
 					nextObligation = { kind: 'step', dir: -1, consonant: true };
 				} else {
-					// Struck dissonance: weak beats only, entered by step
 					if (strong) return;
 					if (this.options.weakDissonance === 'none') return;
 					if (prev === null) return;
@@ -239,14 +230,11 @@ export class SpeciesEngine {
 					if (this.options.weakDissonance === 'passing') {
 						nextObligation = { kind: 'step', dir };
 					} else {
-						// passing or neighbor: continue by step either way; pick now so
-						// the obligation is well-defined
 						nextObligation = { kind: 'step', dir: this.random() < 0.7 ? dir : (-dir as 1 | -1) };
 					}
 				}
 			}
 
-			// Note-to-note parallel perfect intervals (mirrors the validator)
 			if (prev !== null && prevSlot !== null &&
 				prevSlot.cfIndex !== slot.cfIndex && prev.pitch !== pitch) {
 				const prevIntervalMod = ((Math.abs(prev.pitch - this.cf[prevSlot.cfIndex]) % 12) + 12) % 12;
@@ -255,12 +243,8 @@ export class SpeciesEngine {
 				}
 			}
 
-			// Weight: prefer imperfect consonance, stepwise motion, contrary motion
 			let weight = 1;
 			if (tiesPrev) {
-				// Ligatures ARE the point of the syncopated species; dissonant
-				// ones (true suspensions) are the ideal. Melodic-motion weights
-				// don't apply to a held note.
 				weight = consonant ? 20 : 40;
 			} else {
 				if ([3, 4, 8, 9].includes(intervalMod)) weight *= 3;
@@ -269,7 +253,6 @@ export class SpeciesEngine {
 					if (move >= 1 && move <= 2) weight *= 3;
 					else if (move > 5) weight *= 0.4;
 					if (pitch === prev.pitch) weight *= 0.3;
-					// contrary motion against the CF when the CF moves
 					if (prevSlot !== null && prevSlot.cfIndex !== slot.cfIndex) {
 						const cfMove = cfPitch - this.cf[prevSlot.cfIndex];
 						const cpMove = pitch - prev.pitch;
@@ -280,17 +263,12 @@ export class SpeciesEngine {
 				}
 			}
 
-			// Lookahead: if the NEXT slot may tie from this one (this is a
-			// suspension preparation), prefer pitches that can actually be held
-			// over the barline — above the next CF note, ideally dissonant
-			// against it so a genuine suspension results.
 			const next = index + 1 < slots.length ? slots[index + 1] : null;
 			if (next?.mayTieFromPrev) {
 				const nextInterval = pitch - this.cf[next.cfIndex];
 				if (nextInterval > 0 && nextInterval <= MAX_SPACING) {
 					weight *= 2;
 					const nextMod = ((nextInterval % 12) + 12) % 12;
-					// 2nds, 4ths, 7ths above resolve down by step onto consonances
 					if ([1, 2, 5, 10, 11].includes(nextMod)) weight *= 2;
 				}
 			}
@@ -330,10 +308,6 @@ export class SpeciesEngine {
 		return ordered;
 	}
 }
-
-// ---------------------------------------------------------------------------
-// Slot-sequence builders used by the species classes
-// ---------------------------------------------------------------------------
 
 /** n slots per CF note at even positions, final CF note gets a single note. */
 export function uniformSlots(cfLength: number, perNote: 1 | 2 | 4): CpSlot[] {
@@ -387,7 +361,6 @@ export function floridSlots(cfLength: number, random: RandomSource = createRando
 				cfIndex: i,
 				beatPos: template[k].beatPos,
 				relLyDur: template[k].relLyDur,
-				// A downbeat half note may tie from the previous upbeat (suspension)
 				mayTieFromPrev: k === 0 && i > 0 && template[k].relLyDur === 2,
 			});
 		}

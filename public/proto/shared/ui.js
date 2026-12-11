@@ -1,5 +1,3 @@
-// Small DOM helpers shared by the prototypes.
-
 export function el(tag, attrs = {}, ...children) {
 	const node = document.createElement(tag);
 	for (const [k, v] of Object.entries(attrs)) {
@@ -25,10 +23,9 @@ export function options(select, list, value, label = x => x) {
 	return select;
 }
 
-// --- theme -----------------------------------------------------------------
-const THEME_KEY = 'theme'; // same key the current site uses
+const THEME_KEY = 'theme';
 export function initTheme() {
-	let saved; try { saved = localStorage.getItem(THEME_KEY); } catch { /* Theme works without storage. */ }
+	let saved; try { saved = localStorage.getItem(THEME_KEY); } catch {}
 	if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
 }
 export function currentTheme() {
@@ -37,7 +34,7 @@ export function currentTheme() {
 export function toggleTheme() {
 	const next = currentTheme() === 'dark' ? 'light' : 'dark';
 	document.documentElement.dataset.theme = next;
-	try { localStorage.setItem(THEME_KEY, next); } catch { /* Keep this page's theme. */ }
+	try { localStorage.setItem(THEME_KEY, next); } catch {}
 	document.dispatchEvent(new CustomEvent('themechange', { detail: next }));
 	return next;
 }
@@ -57,7 +54,6 @@ export function inheritColor(svg) {
 		if (s && /^(black|#000000|#000|rgb\(0, ?0, ?0\))$/i.test(s)) node.setAttribute('stroke', 'currentColor');
 	}
 	if (svg.style && svg.style.color) svg.style.color = '';
-	// Notation is not readable by assistive tech; the container carries the label.
 	svg.setAttribute('aria-hidden', 'true');
 	svg.removeAttribute('role');
 	return svg;

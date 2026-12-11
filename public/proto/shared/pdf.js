@@ -1,10 +1,3 @@
-// PDF output. Two routes:
-//  1. printSvgs(): opens the browser print dialog with only the music on
-//     paper pages. Works for every engine (fonts, glyphs, everything), and
-//     "Save as PDF" is one click away in every browser. Vector output.
-//  2. downloadPdf(): jsPDF + svg2pdf.js, a direct .pdf download without a
-//     dialog. Vector too, but it only understands path-based SVG, so it is
-//     used for Verovio and abcjs output (VexFlow 5 draws glyphs as text).
 import { loadScript } from './ui.js';
 
 export function printSvgs(svgs, { title = 'lilypoint', subtitle = '', pageBreakEvery = 0 } = {}) {

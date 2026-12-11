@@ -1,5 +1,3 @@
-// Verovio renderer: MusicXML in, engraved pages out. Also gives MIDI and a
-// timemap, so playback highlighting works without a second data model.
 import { toMusicXML } from './notation.js';
 import { loadScript, inheritColor } from './ui.js';
 

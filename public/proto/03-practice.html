@@ -123,10 +123,9 @@ document.getElementById('theme').replaceWith(themeButton());
 const $ = id => document.getElementById(id);
 const clicker = new Player();
 
-// settings: key 'any' means random each time; species 'climb' walks 1..5
 const settings = { key: 'C', mode: 'major', species: 1, time: '4/4', measures: 4, anyKey: false, climb: false };
 let current = null, visual = null, synth = null, timing = null, hands = 'both', playing = false;
-let done = []; // results played through
+let done = [];
 let count = 0;
 
 function pickSpec() {
@@ -167,7 +166,7 @@ async function play() {
 		await synth.init({ visualObj: visual, millisecondsPerMeasure: visual.millisecondsPerMeasure(), options: { voicesOff } });
 		await synth.prime();
 	}
-	if (!playing) return; // stopped while priming
+	if (!playing) return;
 	const beat = 60 / bpm;
 	let delay = 0;
 	if ($('countin').checked) {
@@ -237,7 +236,6 @@ addEventListener('keydown', e => {
 });
 addEventListener('resize', () => { if (!playing) render(); });
 
-// settings dialog
 function pills(container, list, isOn, onPick, label = x => x) {
 	container.replaceChildren(...list.map(v => el('button', { class: 'pill', type: 'button', 'aria-pressed': isOn(v) ? 'true' : 'false', onclick: () => { onPick(v); fillDialog(); } }, label(v))));
 }

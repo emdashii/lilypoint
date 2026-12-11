@@ -21,7 +21,6 @@ afterEach(async () => {
 				await unlink(file);
 			}
 		} catch (e) {
-			// Ignore cleanup errors
 		}
 	}
 	testFiles.length = 0;
@@ -55,22 +54,20 @@ async function getOutput(keyName: string, notes: NoteType[]): Promise<string> {
 	return await exporter.writeOutput();
 }
 
-// All 5 enharmonic pairs at octave 4 (the most common range)
 const accidentalNotes = [
-	NoteType.Note_A4_sharp, // ais' / bes'
-	NoteType.Note_C4_sharp, // cis' / des'
-	NoteType.Note_D4_sharp, // dis' / ees'
-	NoteType.Note_F4_sharp, // fis' / ges'
-	NoteType.Note_G4_sharp, // gis' / aes'
+	NoteType.Note_A4_sharp,
+	NoteType.Note_C4_sharp,
+	NoteType.Note_D4_sharp,
+	NoteType.Note_F4_sharp,
+	NoteType.Note_G4_sharp,
 ];
 
-// Same pairs at octave 3 (no octave suffix in LilyPond)
 const accidentalNotesOctave3 = [
-	NoteType.Note_A3_sharp, // ais / bes
-	NoteType.Note_C3_sharp, // cis / des
-	NoteType.Note_D3_sharp, // dis / ees
-	NoteType.Note_F3_sharp, // fis / ges
-	NoteType.Note_G3_sharp, // gis / aes
+	NoteType.Note_A3_sharp,
+	NoteType.Note_C3_sharp,
+	NoteType.Note_D3_sharp,
+	NoteType.Note_F3_sharp,
+	NoteType.Note_G3_sharp,
 ];
 
 describe('Enharmonic spelling', () => {

@@ -1,5 +1,3 @@
-// Shared adapter between the compiled lilypoint modules and the UI prototypes.
-// Every prototype imports this; nothing here touches the DOM except downloadText.
 import { WritePhrase } from '../../write-phrase.js';
 import { ExportToFile } from '../../export-to-file.js';
 import { spellPitch } from '../../pitch.js';
@@ -27,7 +25,7 @@ export function describe(spec) {
 export function randomSeed() {
 	const buf = new Uint32Array(1);
 	crypto.getRandomValues(buf);
-	return (buf[0] % 2147483646) + 1; // 1 .. 2^31-1, always a safe positive integer
+	return (buf[0] % 2147483646) + 1;
 }
 
 export function defaultSpec(over = {}) {
@@ -91,7 +89,6 @@ export async function toLilyPond(results, meta = {}) {
 	return output;
 }
 
-// --- URL state -------------------------------------------------------------
 /** Tempo is a whole number from 30 to 200. Blank, zero, or unreadable input means 80. */
 export function normalizeTempo(value) {
 	const n = Number(value);
@@ -105,7 +102,6 @@ export function decodeSpecs(text) {
 	if (!text) return [];
 	return text.split('_').map(part => {
 		const v = part.split('.');
-		// Earlier builds could save a fractional tempo, which split into two digit fields.
 		if (v.length === 8 && /^\d+$/.test(v[6]) && /^\d+$/.test(v[7])) v.splice(6, 2, `${v[6]}.${v[7]}`);
 		if (v.length !== 6 && v.length !== 7) return null;
 		return { key: v[0].replace('s', '#'), mode: v[1], species: Number(v[2]), measures: Number(v[3]), time: v[4].replace('-', '/'), seed: Number(v[5]), ...(v[6] == null ? {} : {tempo:normalizeTempo(v[6])}) };
@@ -122,7 +118,6 @@ export function readUrlState() {
 	return { specs: decodeSpecs(url.searchParams.get('p')), params: url.searchParams };
 }
 
-// --- files -----------------------------------------------------------------
 export function downloadText(filename, text, mime = 'text/plain') {
 	const blob = new Blob([text], { type: mime });
 	const a = document.createElement('a');

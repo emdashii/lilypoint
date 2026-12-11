@@ -74,6 +74,8 @@ Then open http://localhost:8000 in your browser.
 -   `bun test tests/integration` — Integration tests only
 -   `bun test tests/e2e` — E2E tests only
 
+`bun test` also runs the comment ratchet in `tests/comments.test.ts`. Source files carry no comments: the test fails when a file has more comment lines than `tests/comment-baseline.json` allows (an empty baseline allows none). Delete the comment instead; if it records a decision a reader could not work out from the code, write it in an ADR in [`docs/adr/`](docs/adr/). JSDoc attached to a declaration, lint and type directives, shebangs, and license headers are not counted. The baseline may only go down. `bun tests/helpers/comments.ts` lists every comment the ratchet sees.
+
 The E2E tests check musical generation and published examples through validators. The built-module scripts check score state, recovery, exports, and static site files without driving a browser. See [test quality and coverage](plans/test-quality.md) for the cleanup decisions and remaining limits.
 
 CI runs only when you start it manually. After `.github/workflows/test.yml` is pushed to the default branch, open **Actions → Tests → Run workflow**, select the branch to test, and start the run. Pushes and pull-request updates do not trigger it.
@@ -124,6 +126,7 @@ bun run src/compare-runner.ts --seed 12345 --key C --species -2 --measures 4 --b
 -   `dist/` - Build output directory
 -   `Music Project/` - Legacy C++ implementation (build with `make`)
 -   `test/compare-outputs.sh` - Cross-implementation comparison test harness
+-   `docs/adr/` - Architecture decision records
 
 ### Colors
 

@@ -40,10 +40,9 @@ export class CantusFirmus {
     }
 
     private getScaleDegrees(mode: string = "major"): NoteType[] {
-        // Generate scale from tonic based on mode
         const scalePattern = mode === "minor"
-            ? [0, 2, 3, 5, 7, 8, 10] // Natural minor scale intervals
-            : [0, 2, 4, 5, 7, 9, 11]; // Major scale intervals
+            ? [0, 2, 3, 5, 7, 8, 10]
+            : [0, 2, 4, 5, 7, 9, 11];
         const degrees: NoteType[] = [];
 
         for (const interval of scalePattern) {
@@ -54,12 +53,10 @@ export class CantusFirmus {
     }
 
     private isStepwise(note1: NoteType, note2: NoteType): boolean {
-        // Check if two notes are adjacent scale degrees
         const idx1 = this.scaleDegrees.indexOf(note1);
         const idx2 = this.scaleDegrees.indexOf(note2);
 
         if (idx1 === -1 || idx2 === -1) {
-            // If not in scale, check chromatic distance
             return Math.abs(note2 - note1) <= 2;
         }
 
@@ -88,8 +85,7 @@ export class CantusFirmus {
         const min = Math.min(...noteValues);
         const max = Math.max(...noteValues);
 
-        // Cantus firmus should stay within an octave (sometimes a 10th is allowed)
-        return (max - min) <= 15; // Allowing up to a major 10th
+        return (max - min) <= 15;
     }
 
     private hasOnlyOneClimax(notes: Note[]): boolean {
@@ -109,7 +105,6 @@ export class CantusFirmus {
         const maxNote = Math.max(...noteValues);
         const climaxIndex = noteValues.indexOf(maxNote);
 
-        // Climax should be in the middle portion, not at the very beginning or end
         const firstQuarter = Math.floor(notes.length / 4);
         const lastQuarter = Math.floor(3 * notes.length / 4);
 
@@ -141,8 +136,6 @@ export class CantusFirmus {
             maxConsecutive = Math.max(maxConsecutive, consecutiveUp, consecutiveDown);
         }
 
-        // Scale the limit based on melody length
-        // For longer melodies, allow more consecutive motion
         const limit = Math.min(8, Math.max(4, Math.floor(notes.length / 4)));
         return maxConsecutive > limit;
     }
@@ -151,7 +144,6 @@ export class CantusFirmus {
         if (notes.length < 3) return false;
 
         let consecutiveLeaps = 0;
-        // Allow more consecutive leaps for longer melodies
         const maxLeaps = notes.length > 16 ? 3 : 2;
 
         for (let i = 1; i < notes.length; i++) {
@@ -177,18 +169,15 @@ export class CantusFirmus {
             const prev = notes[i - 1].getNote();
             const curr = notes[i].getNote();
 
-            // Check for tritones and sevenths (melodic)
             if (this.isTritone(prev, curr) || this.isSeventh(prev, curr)) {
                 return true;
             }
 
-            // Check for augmented intervals or intervals larger than an octave
             const interval = Math.abs(curr - prev);
-            if (interval > 12) { // Larger than octave
+            if (interval > 12) {
                 return true;
             }
 
-            // Check for augmented seconds (3 semitones) in diatonic context
             if (interval === 3 && !this.isValidThirdInScale(prev, curr)) {
                 return true;
             }
@@ -197,18 +186,15 @@ export class CantusFirmus {
     }
 
     private isValidThirdInScale(note1: NoteType, note2: NoteType): boolean {
-        // Check if the interval forms a valid third in the scale
         const idx1 = this.scaleDegrees.indexOf(note1);
         const idx2 = this.scaleDegrees.indexOf(note2);
 
         if (idx1 === -1 || idx2 === -1) return false;
 
-        // A third in the scale is 2 scale degrees apart
         return Math.abs(idx2 - idx1) === 2;
     }
 
     private outlinesTritone(notes: Note[]): boolean {
-        // Check if the overall melodic contour outlines a tritone
         if (notes.length < 3) return false;
 
         for (let i = 0; i < notes.length - 2; i++) {
@@ -217,8 +203,6 @@ export class CantusFirmus {
                 const note2 = notes[j].getNote();
 
                 if (this.isTritone(note1, note2)) {
-                    // Check if this tritone is prominently outlined
-                    // (e.g., both notes are on strong beats or are turning points)
                     const isTurningPoint1 = this.isTurningPoint(notes, i);
                     const isTurningPoint2 = this.isTurningPoint(notes, j);
 
@@ -241,7 +225,6 @@ export class CantusFirmus {
 
         if (prev === null || next === null) return false;
 
-        // Check if it's a local maximum or minimum
         return (curr > prev && curr > next) || (curr < prev && curr < next);
     }
 
@@ -249,7 +232,6 @@ export class CantusFirmus {
         verboseLog(`\n=== Validating Cantus Firmus (${notes.length} notes) ===`);
         verboseLog('Notes:', notes.map(n => n.getNote()).join(', '));
 
-        // Check all the rules
         if (!this.isWithinOctave(notes)) {
             verboseLog('❌ Within octave check failed');
             return false;
@@ -292,7 +274,6 @@ export class CantusFirmus {
         }
         verboseLog('✓ Tritone outline check passed');
 
-        // Must begin and end on tonic
         const firstNote = notes[0].getNote();
         const lastNote = notes[notes.length - 1].getNote();
         if (firstNote !== this.tonic || lastNote !== this.tonic) {
@@ -320,11 +301,7 @@ export class CantusFirmus {
         const firstPeak = Math.max(1, Math.floor(this.length / 4));
         const lastPeak = Math.min(this.length - 2, Math.floor(3 * this.length / 4));
         const positions = shuffle(Array.from({ length: lastPeak - firstPeak + 1 }, (_, i) => i + firstPeak));
-        // Lines of eight or more need a climax at least a fourth above the tonic and four
-        // distinct pitches; a lower climax leaves only a two-pitch oscillation beneath it.
         const minimumPitches = this.length >= 8 ? 4 : 1;
-        // The forced penultimate second degree ends each partial path as a turning point,
-        // so a climax a tritone from it can never be completed.
         const peaks = this.scaleDegrees.slice(this.length >= 8 ? 3 : 1, 6)
             .filter(peak => !this.isTritone(peak, this.scaleDegrees[1]));
         for (const peakIndex of positions) {

@@ -22,10 +22,7 @@ void WritePhrase::setSeed(int seed) {
 	Xorshift32::seed(static_cast<uint32_t>(seed));
 }
 
-// THIS IS WHERE THE MAGIC HAPPENS (along with everywhere else)
-
 Phrase WritePhrase::getPhrase() {
-	// Set key and time signature for phrase before returning it
 	phraseN.setKey(getKey());
 	phraseN.setTimeSignature(getTimeSignature());
 	return phraseN;
@@ -71,13 +68,10 @@ void WritePhrase::printPhraseI() {
 void WritePhrase::printPhraseN() {
 	cout << "Phrase in Notes: " << endl;
 	cout << "Top   : ";
-	//	vector<Note*> upperVoiceN;
-	//	NoteType getNote() { return note; }
 	cout << Note_C4 << " | ";
 	for (Note* i : phraseN.getUpperVoice()) {
 		NoteType type = i->getNote();
 		cout << type << " ";
-		//cout << i->getNote() << " ";
 	}
 	cout << endl << "Bottom: ";
 	for (Note* i : phraseN.getLowerVoice()) {
@@ -206,19 +200,17 @@ int WritePhrase::convertScaleDegreeToHalfStep(int scaleDegree) {
 		case 7:
 			halfStep = 11;
 			break;
-		default: // Because of modulo arithmetic, this should never happen
+		default:
 			halfStep = 99;
 			cout << "Could not convert scale degree " << scaleDegree << " to half step! Expression: " << expression << endl;
-			//throw runtime_error("Could not convert scale degree to half step!");
 	}
-	// Use floor-division to match TS Math.floor((scaleDegree - 1) / 7)
 	int sd = scaleDegree - 1;
 	int octave = sd >= 0 ? sd / 7 : (sd - 6) / 7;
 	return octave * 12 + halfStep;
 }
 
 Note WritePhrase::convertKeyToNote() {
-	if (key == "C") {		// C, Db, D, Eb, E, F, F#, G, Ab, A, Bb, B
+	if (key == "C") {
 		return Note(Note_C4);
 	}
 	else if (key == "Db") {
@@ -293,7 +285,6 @@ void WritePhrase::writeUpperVoiceOne() {
 }
 
 void WritePhrase::writeUpperVoiceTwo() {
-	//	Writes the Lower voice
 	SpeciesOne imitative;
 	imitative.writeImitativeTwoVoices(phraseLength * beatsPerMeasure / 2);
 	lowerVoiceI = imitative.getImitativeLower();
@@ -301,63 +292,18 @@ void WritePhrase::writeUpperVoiceTwo() {
 		phraseN.addNoteToLowerVoice(convertIntToNoteTwo(i));
 	}
 
-	// Writes the Upper voice
 	upperVoiceI = imitative.getImitativeUpper();
 	upperVoiceI.emplace(upperVoiceI.begin(), 1);
 	for (int i = 0; i < lowerVoiceI.size(); i++) {
 		upperVoiceI.insert((upperVoiceI.begin() + (i * 2) + 1), upperVoiceI.at(i*2)+1);
 	}
 
-	// Output
 	for (int i = 0; i < upperVoiceI.size()-4; i++) {
 		phraseN.addNoteToUpperVoice(convertIntToNote(upperVoiceI.at(i)));
 	}
 	phraseN.addNoteToUpperVoice(convertIntToNoteTwo(upperVoiceI.at(upperVoiceI.size() - 4)));
 	phraseN.addNoteToUpperVoice(convertIntToNoteTwo(upperVoiceI.at(upperVoiceI.size() - 3)));
-
-	// This idea is close to working but it's not so I'm going to try something else
-	/*if (rand() % 2 == 1) {
-		upperVoiceI.push_back(5);
-	}
-	else {
-		upperVoiceI.push_back(8);
-	}
-	for (int i = 1; i < lowerVoiceI.size() - 1; i++) {
-		SpeciesOne one;
-		one.setNoteBefore(upperVoiceI.at(i - 1));
-		one.setNoteBelow(lowerVoiceI.at(i));
-		one.setNoteBeforeAndBelow(lowerVoiceI.at(i - 1));
-		if (i >= 2) {
-			one.setNoteTwoBefore(upperVoiceI.at(i - 2));
-		}
-		int nextNote = one.chooseNextNote();
-		upperVoiceI.push_back(nextNote);
-	}
-	upperVoiceI.push_back(8);
-
-	// Now adds notes between the notes there.
-	
-	vector<int> toInsert;	// holds notes to be added
-	for (int i = 1; i < lowerVoiceI.size() - 2; i++) {
-		SpeciesTwo two;
-		two.setNoteBefore(upperVoiceI.at(i));
-		if (i >= 2) {
-			two.setNoteTwoBefore(upperVoiceI.at(i - 1));
-		}
-		toInsert.push_back(two.chooseNextNote());
-	}
-	for (int i = 0; i < toInsert.size(); i++) {
-		upperVoiceI.insert((upperVoiceI.begin() + (i * 2) + 1), toInsert.at(i));
-	}
-	upperVoiceI.insert(upperVoiceI.end()-1,7);
-
-	for (int i = 0; i < upperVoiceI.size() - 1; i++) {
-		phraseN.addNoteToUpperVoice(convertIntToNote(i));
-	}
-	phraseN.addNoteToUpperVoice(convertIntToNoteTwo(upperVoiceI.at(upperVoiceI.size()-1)));*/
-	
 }
-		// Not being used right now. Code copied to writeUpperVoiceTwo()
 void WritePhrase::writeLowerVoiceTwo() {
 	SpeciesOne imitativeLower;
 	imitativeLower.writeImitativeTwoVoices(phraseLength * beatsPerMeasure / 2 );
@@ -365,10 +311,4 @@ void WritePhrase::writeLowerVoiceTwo() {
 	for (auto i : lowerVoiceI) {
 		phraseN.addNoteToLowerVoice(convertIntToNoteTwo(i));
 	}
-	// See comment above. I'm trying a differnt idea, but this may be useful so I'm keeping it
-	/*GenerateLowerVoice lower(phraseLength * beatsPerMeasure / 2);
-	lowerVoiceI = lower.getLowerVoice();
-	for (auto i : lowerVoiceI) {
-		phraseN.addNoteToLowerVoice(convertIntToNoteTwo(i));
-	}	*/
 }

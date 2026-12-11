@@ -1,7 +1,3 @@
-// Run after bun run build. The Write room retries a request whose cantus search
-// is exhausted with the next seed. No supported setting is known to exhaust the
-// search since the October 2026 cantus fix, so this injects the failure at the
-// cantus boundary to reach the recovery path.
 import assert from 'node:assert/strict';
 import { generatePhrase } from '../dist/proto/shared/studio.js';
 import { CantusFirmus } from '../dist/cantus-firmus.js';

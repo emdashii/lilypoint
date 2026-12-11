@@ -169,8 +169,6 @@ export class SpeciesValidator {
 		].join('\n');
 	}
 
-	// -----------------------------------------------------------------------
-
 	protected checkSyncopation(input: SpeciesInput): Violation[] {
 		const violations: Violation[] = [];
 		const fail = (at: number, detail: string) => violations.push({ rule: 'syncopation', at, detail });
@@ -222,7 +220,6 @@ export class SpeciesValidator {
 		const violations: Violation[] = [];
 		for (let i = 1; i < aligned.length - 1; i++) {
 			const a = aligned[i];
-			// Exact unison (same pitch), on a strong position only
 			if (a.interval === 0 && a.beatPos < 1e-9) {
 				violations.push({
 					rule: 'noMidPhraseUnison', at: a.event.start,
@@ -233,10 +230,6 @@ export class SpeciesValidator {
 		return violations;
 	}
 }
-
-// ---------------------------------------------------------------------------
-// Per-species configurations
-// ---------------------------------------------------------------------------
 
 export class FirstSpeciesValidator extends SpeciesValidator {
 	constructor(profile: RuleProfile = 'historical') {
@@ -292,7 +285,7 @@ export class FourthSpeciesValidator extends SpeciesValidator {
 			allowedDissonances: ['suspension', 'passing'],
 			allowSuspensionOnStrong: true,
 			allConsonant: false,
-			noUnisonOnStrongBeats: false, // suspensions may resolve near the CF
+			noUnisonOnStrongBeats: false,
 			maxSpacing: 20,
 		}, profile);
 	}
@@ -302,7 +295,7 @@ export class FifthSpeciesValidator extends SpeciesValidator {
 	constructor(profile: RuleProfile = 'historical') {
 		super({
 			species: 5,
-			notesPerCfNote: null, // florid: mixed rhythm
+			notesPerCfNote: null,
 			allowOpeningRest: true,
 			allowedDissonances: ['passing', 'neighbor', 'suspension', 'cambiata'],
 			allowSuspensionOnStrong: true,

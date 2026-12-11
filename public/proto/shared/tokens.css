@@ -1,5 +1,3 @@
-/* Flexoki palette (https://stephango.com/flexoki) as design tokens.
-   Light and dark are driven by [data-theme] on <html>, with a system fallback. */
 :root {
 	--paper: #fffcf0;
 	--base-50: #f2f0e5;
@@ -25,7 +23,6 @@
 	--purple-600: #5e409d; --purple-400: #8b7ec8;
 	--magenta-600: #a02f6f; --magenta-400: #ce5d97;
 
-	/* light roles */
 	--bg: var(--paper);
 	--bg-2: var(--base-50);
 	--ui: var(--base-100);
@@ -54,7 +51,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--cy); outline-offset: 2px; }
 ::selection { background: var(--ye-soft); color: var(--black); }
 
-/* Notation stays dark on light paper in both themes. */
 .score { background: var(--paper); color: var(--black); color-scheme: light; }
 .score svg { color: var(--black); display: block; max-width: 100%; height: auto; }
 .pages .page { background: var(--paper); color: var(--black); color-scheme: light; }
@@ -62,7 +58,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .score .playing { color: var(--cy); fill: var(--cy) !important; stroke: var(--cy); }
 .score .played { color: var(--tx-3); }
 
-/* Theme toggle used by every prototype */
 .theme-toggle { background: none; border: 1px solid var(--ui-3); border-radius: 999px; padding: 4px 10px; cursor: pointer; color: var(--tx-2); font-size: 0.85rem; }
 .theme-toggle:hover { color: var(--tx); border-color: var(--tx-3); }
 

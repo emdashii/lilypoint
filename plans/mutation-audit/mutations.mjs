@@ -1,6 +1,3 @@
-// Faults for plans/mutation-audit/run.mjs. Each edit is an exact find/replace that
-// must match once (or every time with `all`). IDs match the tables in plans/test-quality.md.
-// Each mutation: id, desc, edits [{file, find, replace, all?}]
 const CF = 'src/cantus-firmus.ts', EN = 'src/species-engine.ts', WP = 'src/write-phrase.ts', CORE = 'public/proto/shared/core.js', ST = 'public/proto/shared/studio.js', AU = 'test/exercise-audit.mjs';
 const m = (id, desc, ...edits) => ({ id, desc, edits: edits.map(([file, find, replace, all]) => ({ file, find, replace, all })) });
 const GATE_OFF = [WP, "const violations = new Validator('student').validatePhrase(candidate);", "const violations = new Validator('student').validatePhrase(candidate).slice(0, 0);"];

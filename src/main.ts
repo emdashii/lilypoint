@@ -6,15 +6,12 @@ async function main(): Promise<void> {
 	WritePhrase.setSeed(Date.now());
 	
 	try {
-		// await generateExample();
-		// await analyzeCounterpoint();
 	} catch (error) {
 		if (error instanceof Error) {
 			console.log(error.message);
 		}
 	}
 
-	// Get inputs
 	let numPhrasesDesired: number;
 	let keyDesired: string;
 	let lengthDesired: number;
@@ -57,5 +54,4 @@ async function main(): Promise<void> {
 	}
 }
 
-// Run main if this is the entry point
 main().catch(console.error);

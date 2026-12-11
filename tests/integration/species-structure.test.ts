@@ -140,7 +140,6 @@ describe('FifthSpecies structure', () => {
 	});
 
 	test('uses mixed durations (not a single uniform value)', () => {
-		// Across a few seeds at least one phrase must mix halves and quarters
 		const seen = new Set<number>();
 		for (const seed of [1, 2, 3]) {
 			for (const note of generate(new FifthSpecies(), cantusFirmus(), seed)) {

@@ -19,7 +19,6 @@ assert.equal(advance(resumed),true);assert.deepEqual(resumed.progress,{index:0,r
 assert.equal(advance(resumed),true);assert.deepEqual(resumed.progress,{index:1,repetition:0,ticks:0,complete:false});
 assert.equal(advance(resumed),false);assert.equal(resumed.progress.complete,true);
 resumed.settings.loop=true;assert.equal(advance(resumed),true);assert.equal(resumed.progress.index,0);
-// MIDI note-on/off pairs independently match canonical pitches, merged ties and timing.
 function midiNotes(bytes){
   const data=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),notes=[];let pos=14;
   const variable=()=>{let n=0,b;do{b=bytes[pos++];n=n*128+(b&127);}while(b&128);return n;};

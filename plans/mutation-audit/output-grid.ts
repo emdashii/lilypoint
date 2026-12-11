@@ -1,6 +1,3 @@
-// bun plans/mutation-audit/output-grid.ts <worktree>
-// Prints hashes of cantus and two-bar phrase output over a fixed grid, used to tell an
-// equivalent fault (identical output) from one the publishing gate masks (changed output).
 const wt = process.argv[2];
 const { CantusFirmus } = await import(`${wt}/src/cantus-firmus.ts`);
 const { createRandom } = await import(`${wt}/src/random.ts`);

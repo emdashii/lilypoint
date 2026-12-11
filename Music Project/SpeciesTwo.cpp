@@ -19,7 +19,6 @@ int SpeciesTwo::chooseNextNote() {
 		return noteTwoBefore + 1;
 	}
 	else if ((noteTwoBefore - noteBefore) == 1) {
-		// This would normally be an error but I'm making up rules because to fix the error would require rewriting from here on out of both the top and bottom line
 		return noteTwoBefore + 1;
 	}
 	else if ((noteTwoBefore - noteBefore) == -1) {

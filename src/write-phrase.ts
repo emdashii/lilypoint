@@ -24,7 +24,7 @@ export class WritePhrase {
 	private phraseLength: number;
 	private timeSignature: string = "4/4";
 	private beatsPerMeasure: number = 4;
-	private beatUnit: number = 4; // The bottom number of time signature (4 = quarter note, 8 = eighth note)
+	private beatUnit: number = 4;
 	private speciesType: number = 1;
 	private phraseN: Phrase = new Phrase();
 	private upperVoiceI: number[] = [];
@@ -86,12 +86,11 @@ export class WritePhrase {
 	setTimeSignature(timeSignature: string): void {
 		this.parseTimeSignature(timeSignature);
 	}
-	setBeatsPerMeasure(beatsPerMeasure: number): void { this.setTimeSignature(`${beatsPerMeasure}/${this.beatUnit}`); } // Legacy method
+	setBeatsPerMeasure(beatsPerMeasure: number): void { this.setTimeSignature(`${beatsPerMeasure}/${this.beatUnit}`); }
 	setSpeciesType(speciesType: number): void { this.speciesType = speciesType; }
 	setKey(key: string): void { this.key = new Key(key, this.mode); }
 	setMode(mode: string): void {
 		this.mode = mode;
-		// Update the key with the new mode
 		this.key = new Key(this.key.getKeyName(), mode);
 	}
 
@@ -119,9 +118,7 @@ export class WritePhrase {
 		verboseLog(`Beats per Measure: ${this.beatsPerMeasure}`);
 		verboseLog(`Total Length: ${this.getTotalLength()} beats`);
 		
-		// Handle legacy species (negative numbers) - keep existing functionality
 		if (this.speciesType === -1) {
-			// Legacy imitative counterpoint
 			verboseLog('\n📜 Using Legacy Imitative Counterpoint (Species -1)');
 			const imitative = new SpeciesOne(this.random);
 			imitative.writeImitativeTwoVoices(this.phraseLength * this.beatsPerMeasure);
@@ -133,16 +130,13 @@ export class WritePhrase {
 				this.phraseN.addNoteToUpperVoice(this.convertIntToNote(this.upperVoiceI[i]));
 			}
 		} else if (this.speciesType === -4) {
-			// Legacy second species
 			verboseLog('\n📜 Using Legacy Second Species (Species -4)');
 			this.writeUpperVoiceTwo();
 		} else if (this.speciesType === -2) {
-			// Legacy first species
 			verboseLog('\n📜 Using Legacy First Species (Species -2)');
 			this.writeLowerVoice();
 			this.writeUpperVoiceOne();
 		}
-		// Handle new proper species (positive numbers) - NEW IMPLEMENTATION
 		else if (this.speciesType >= 1 && this.speciesType <= 5) {
 			verboseLog('\n🎵 Using Modern Species Counterpoint');
 			this.writeProperSpeciesCounterpoint();
@@ -168,7 +162,6 @@ export class WritePhrase {
 	}
 
 	private writeProperSpeciesCounterpoint(): void {
-		// Total CF notes = measures × beats per measure (top number of time signature)
 		const totalBeats = this.phraseLength * this.beatsPerMeasure;
 		verboseLog(`Time signature: ${this.timeSignature} = ${this.beatsPerMeasure} beats per measure`);
 		verboseLog(`Generating cantus firmus: ${this.phraseLength} measures × ${this.beatsPerMeasure} beats = ${totalBeats} notes`);
@@ -176,8 +169,6 @@ export class WritePhrase {
 		const scaleDegrees = this.getScaleDegrees();
 		verboseLog(`Scale degrees for ${this.key.getKeyName()} ${this.mode}: [${scaleDegrees.join(', ')}]`);
 
-		// The backtracking engine occasionally finds no counterpoint for a given
-		// cantus firmus; regenerate the CF and retry (deterministic per seed).
 		const maxAttempts = 50;
 		const random = this.random;
 		let cantusFirmusNotes: Note[] = [];
@@ -229,8 +220,6 @@ export class WritePhrase {
 		return phrase;
 	}
 
-	// Legacy methods below - kept for backward compatibility with negative species types
-
 	printPhraseI(): void {
 		console.log("Phrase in ints: ");
 		console.log("Top   : " + this.upperVoiceI.join("\t"));
@@ -272,11 +261,10 @@ export class WritePhrase {
 	}
 
 	private getScaleDegrees(): number[] {
-		// Generate diatonic scale degrees based on key and mode
 		const tonic = this.convertKeyToNote().getNote();
 		const scalePattern = this.mode === "minor"
-			? [0, 2, 3, 5, 7, 8, 10] // Natural minor scale intervals
-			: [0, 2, 4, 5, 7, 9, 11]; // Major scale intervals
+			? [0, 2, 3, 5, 7, 8, 10]
+			: [0, 2, 4, 5, 7, 9, 11];
 
 		const degrees: number[] = [];
 		for (const interval of scalePattern) {
@@ -343,7 +331,6 @@ export class WritePhrase {
 		}
 	}
 
-	// Legacy methods for backward compatibility
 	private writeLowerVoice(): void {
 		const lower = new GenerateLowerVoice(this.phraseLength * this.beatsPerMeasure, this.random);
 		this.lowerVoiceI = lower.getLowerVoice();

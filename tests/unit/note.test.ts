@@ -29,35 +29,28 @@ describe('Piano pitch numbering', () => {
 	describe('NoteType enum', () => {
 		test('should have correct values for common notes', () => {
 			expect(NoteType.Note_A0).toBe(0);
-			expect(NoteType.Note_C4).toBe(39); // Middle C
-			expect(NoteType.Note_A4).toBe(48); // A440
-			expect(NoteType.Note_C8).toBe(87); // Highest note
+			expect(NoteType.Note_C4).toBe(39);
+			expect(NoteType.Note_A4).toBe(48);
+			expect(NoteType.Note_C8).toBe(87);
 		});
 
 		test('should have correct values for chromatic notes', () => {
-			// C4 = 39, C#4/Db4 should be 40
 			expect(NoteType.Note_C4_sharp).toBe(40);
 			expect(NoteType.Note_D4_flat).toBe(40);
 
-			// F4 = 44, F#4/Gb4 should be 45
 			expect(NoteType.Note_F4_sharp).toBe(45);
 			expect(NoteType.Note_G4_flat).toBe(45);
 		});
 
 		test('should have semitone distances between notes', () => {
-			// C to C# is 1 semitone
 			expect(NoteType.Note_C4_sharp - NoteType.Note_C4).toBe(1);
 
-			// C to D is 2 semitones
 			expect(NoteType.Note_D4 - NoteType.Note_C4).toBe(2);
 
-			// C to E is 4 semitones
 			expect(NoteType.Note_E4 - NoteType.Note_C4).toBe(4);
 
-			// C to G is 7 semitones (perfect 5th)
 			expect(NoteType.Note_G4 - NoteType.Note_C4).toBe(7);
 
-			// C4 to C5 is 12 semitones (octave)
 			expect(NoteType.Note_C5 - NoteType.Note_C4).toBe(12);
 		});
 	});

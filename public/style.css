@@ -22,28 +22,24 @@ body {
 }
 
 :root {
-	/* Colors from https://stephango.com/flexoki */
-	/* Flexoki Light Theme Colors */
 	--theme-light-color: #1c1b1a;
 	--theme-light-background: #fffcf0;
 	--theme-light-tr-primary: rgba(242, 240, 229, 0.8);
 	--theme-light-tr-other: rgba(242, 240, 229, 0.4);
-	--theme-light-link: #66800b; /* Flexoki Green */
-	--theme-light-accent: #879a39; /* Flexoki Green */
+	--theme-light-link: #66800b;
+	--theme-light-accent: #879a39;
 	--theme-light-border: #cecdc3;
 	--theme-light-error: #d14d41;
 
-	/* Flexoki Dark Theme Colors */
 	--theme-dark-color: #cecdc3;
 	--theme-dark-background: #100f0f;
 	--theme-dark-tr-primary: rgba(35, 33, 32, 0.8);
 	--theme-dark-tr-other: rgba(35, 33, 32, 0.4);
-	--theme-dark-link: #879a39; /* Flexoki Green Light */
-	--theme-dark-accent: #3aa99f; /* Flexoki Cyan Light */
+	--theme-dark-link: #879a39;
+	--theme-dark-accent: #3aa99f;
 	--theme-dark-border: #403e3c;
 	--theme-dark-error: #af3029;
 
-	/* Default to light theme - will be overridden by JS and media queries */
 	--color-text: var(--theme-light-color);
 	--color-background: var(--theme-light-background);
 	--color-primary: var(--theme-light-link);
@@ -54,7 +50,6 @@ body {
 	--color-error: var(--theme-light-error);
 }
 
-/* Auto-detect system preference when no explicit choice is made */
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme]) {
 		--color-text: var(--theme-dark-color);
@@ -102,7 +97,6 @@ body {
 	transition: color 0.3s, background-color 0.3s;
 }
 
-/* Fix body padding for mobile */
 @media (max-width: 480px) {
 	body {
 		padding: 1px;
@@ -209,7 +203,6 @@ h3 {
 	}
 }
 
-/* Responsive container padding */
 @media (max-width: 768px) {
 	.container {
 		margin: 1rem;
@@ -254,7 +247,6 @@ h3 {
 	border: 1px solid var(--color-border);
 }
 
-/* Responsive section padding */
 @media (max-width: 768px) {
 	.section {
 		padding: 15px;
@@ -263,7 +255,7 @@ h3 {
 
 @media (max-width: 480px) {
 	.section {
-		padding: 15px 10px; /* Maintain some internal padding on mobile */
+		padding: 15px 10px;
 	}
 }
 
@@ -341,7 +333,7 @@ h3 {
 	color: var(--color-text);
 	font-family: inherit;
 	font-size: 14px;
-	box-sizing: border-box; /* Fix for input width overflow */
+	box-sizing: border-box;
 }
 
 .form-group input:focus,

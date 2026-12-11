@@ -75,7 +75,6 @@ function playSession(countin=true){
     onProgress:pos=>{p.ticks=pos.ticks;$('seek').value=pos.ticks;$('progress').textContent=`Exercise ${p.index+1} / ${items.length} · repetition ${p.repetition+1} / ${ex.repetitions} · measure ${Math.min(it.result.spec.measures,Math.floor(pos.ticks/it.result.barTicks)+1)}`;if(Date.now()-lastPersist>1000){lastPersist=Date.now();persistSession();}}
   },()=>{advance(plan);persistSession();renderPlan();if(plan.progress.complete){restoreControls();status('Session complete.');}else{focus=plan.progress.index;select(focus,false,true);restoreControls();playSession(false);}});
 }
-// Shared controls apply to the focused exercise; notes are never regenerated here.
 const transport=document.querySelector('.practice-transport .transport');
 transport.insertBefore(button('Pause',()=>{if(piano.active)piano.pause();else if(deliberate)playSession(false);else if(piano.paused)piano.resume();if(deliberate)persistSession();},'pause'),$('next'));
 const seek=el('input',{id:'seek',type:'range',min:0,max:1,step:1,value:0,'aria-label':'Playback position'});
@@ -165,7 +164,6 @@ function collection(){
 }
 function revise(it,change){
   piano.stop();const old=it.result, replacement=generate({...old.spec,...change});
-  // A kept phrase is a snapshot; rerolling the exercise never overwrites the collection.
   it.result=replacement;it.visual=draw(it.score,[it.result],80,undefined,true);it.playButton.dataset.id=String(it.result.id);describeItem(it);collection();
 }
 function reroll(it){revise(it,{seed:randomSeed()});}

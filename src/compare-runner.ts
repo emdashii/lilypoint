@@ -30,7 +30,6 @@ async function main(): Promise<void> {
 	const measuresNum = parseInt(measures);
 	const beatsNum = parseInt(beats);
 
-	// Build time signature string from beats (e.g., 4 -> "4/4")
 	const timeSignature = `${beatsNum}/4`;
 
 	WritePhrase.setSeed(seedNum);
@@ -40,13 +39,11 @@ async function main(): Promise<void> {
 
 	const myFileExport = new ExportToFile();
 	myFileExport.addPhrase(phrase.getPhrase());
-	// Directly set filename without existence check
 	await myFileExport.setFileName(output);
 	myFileExport.setComposer('Comparison Test');
 	myFileExport.setTitle('Comparison Test');
 	const content = await myFileExport.writeOutput();
 
-	// Also write directly to ensure file is created at the exact path
 	await writeFile(output, content);
 }
 

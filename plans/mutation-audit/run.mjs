@@ -1,9 +1,3 @@
-// Mutation runner for the 3 November 2026 test audit (plans/test-quality.md).
-//   git worktree add --detach /tmp/mut HEAD && ln -s "$PWD/node_modules" /tmp/mut/node_modules
-//   bun plans/mutation-audit/run.mjs /tmp/mut results.json [generator|audit|ID,...]
-// Applies each fault from mutations.mjs to the worktree only, runs tsc, each Bun test
-// file, the build, and each built script, records what failed, then restores the
-// worktree with git checkout. Never point it at your working copy: it discards edits.
 import { readFileSync, writeFileSync, existsSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';

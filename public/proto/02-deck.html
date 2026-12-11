@@ -95,7 +95,7 @@ document.getElementById('theme').replaceWith(themeButton());
 
 const deck = document.getElementById('deck');
 const player = new Player();
-let cards = []; // { result, node, scoreEl, noteMap }
+let cards = [];
 
 function meta() { return { title: document.getElementById('title').value, composer: document.getElementById('composer').value }; }
 function saveState() { writeUrlState(cards.map(c => c.result.spec), { t: meta().title, c: meta().composer }); summarize(); }
@@ -209,7 +209,6 @@ document.getElementById('xml').addEventListener('click', () => downloadText(safe
 for (const id of ['title', 'composer']) document.getElementById(id).addEventListener('input', debounce(saveState, 300));
 addEventListener('resize', debounce(() => cards.forEach(draw), 200));
 
-// boot: restore from URL or start with one phrase
 const { specs, params } = readUrlState();
 if (params.get('t')) document.getElementById('title').value = params.get('t');
 if (params.get('c')) document.getElementById('composer').value = params.get('c');

@@ -84,7 +84,6 @@ counterpoint = { \\clef "treble" \\time 4/4 a'1 a'1 g'1 a'1 b'1 c''1 c''1 b'1 d'
 		expect(parsed.counterpoint.length).toBe(11);
 		expect(parsed.lower).toBe(parsed.cantusFirmus);
 		expect(parsed.upper).toBe(parsed.counterpoint);
-		// Raised leading tone (cis'') survives parsing
 		expect(parsed.counterpoint[9].pitch).toBe(lyPitchToNoteValue("cis''"));
 	});
 

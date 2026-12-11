@@ -66,7 +66,6 @@ export function lyPitchToNoteValue(pitch: string): number {
 
 /** Parse the tokens inside one music variable's { ... } block. */
 export function parseMusicBlock(block: string): TimedEvent[] {
-	// Strip commands we ignore: \clef "treble", \time 4/4, \bar "||", bar checks
 	const cleaned = block
 		.replace(/\\clef\s+"[^"]*"/g, ' ')
 		.replace(/\\time\s+\d+\/\d+/g, ' ')
@@ -75,10 +74,9 @@ export function parseMusicBlock(block: string): TimedEvent[] {
 
 	const events: TimedEvent[] = [];
 	let start = 0;
-	let lastLyDuration = 4; // LilyPond's default previous-duration is a quarter
+	let lastLyDuration = 4;
 
 	const tokenRe = /([a-g](?:isis|eses|is|es)?[',]*|r)(\d*)(\.?)(\s*~)?/g;
-	// Validate there is no unexpected junk: check the cleaned string token by token
 	const junk = cleaned.replace(tokenRe, ' ').trim();
 	if (/[^\s]/.test(junk)) {
 		throw new Error(`Unexpected content in music block: "${junk.slice(0, 40)}"`);
@@ -87,7 +85,7 @@ export function parseMusicBlock(block: string): TimedEvent[] {
 	tokenRe.lastIndex = 0;
 	let m: RegExpExecArray | null;
 	while ((m = tokenRe.exec(cleaned)) !== null) {
-		if (m[0].trim() === '') continue; // regex can match empty at positions
+		if (m[0].trim() === '') continue;
 		const [, pitchToken, durToken, dotToken, tieToken] = m;
 		const lyDuration = durToken ? parseInt(durToken, 10) : lastLyDuration;
 		lastLyDuration = lyDuration;
