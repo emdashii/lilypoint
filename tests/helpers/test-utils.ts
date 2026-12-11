@@ -63,11 +63,9 @@ export function getMotionType(
 	const upperMotion = getMelodicMotion(upperNote1, upperNote2);
 	const lowerMotion = getMelodicMotion(lowerNote1, lowerNote2);
 
-	// Oblique: one voice stays, the other moves
 	if (upperMotion === 'static' && lowerMotion !== 'static') return 'oblique';
 	if (lowerMotion === 'static' && upperMotion !== 'static') return 'oblique';
 
-	// Contrary: voices move in opposite directions
 	if (
 		(upperMotion === 'ascending' && lowerMotion === 'descending') ||
 		(upperMotion === 'descending' && lowerMotion === 'ascending')
@@ -75,7 +73,6 @@ export function getMotionType(
 		return 'contrary';
 	}
 
-	// Parallel: voices move in same direction by same interval
 	const interval1 = calculateIntervalMod12(upperNote1, lowerNote1);
 	const interval2 = calculateIntervalMod12(upperNote2, lowerNote2);
 
@@ -83,7 +80,6 @@ export function getMotionType(
 		return 'parallel';
 	}
 
-	// Similar: voices move in same direction but by different intervals
 	return 'similar';
 }
 
@@ -172,15 +168,15 @@ export function areNotesDiatonic(notes: NoteType[], scaleDegrees: number[]): boo
  * Get C major scale degrees (starting from C4 = 39)
  */
 export function getCMajorScale(): number[] {
-	const tonic = NoteType.Note_C4; // 39
+	const tonic = NoteType.Note_C4;
 	return [
-		tonic,         // C
-		tonic + 2,     // D
-		tonic + 4,     // E
-		tonic + 5,     // F
-		tonic + 7,     // G
-		tonic + 9,     // A
-		tonic + 11,    // B
+		tonic,
+		tonic + 2,
+		tonic + 4,
+		tonic + 5,
+		tonic + 7,
+		tonic + 9,
+		tonic + 11,
 	];
 }
 
@@ -188,14 +184,14 @@ export function getCMajorScale(): number[] {
  * Get D minor scale degrees (natural minor, starting from D4 = 41)
  */
 export function getDMinorScale(): number[] {
-	const tonic = NoteType.Note_D4; // 41
+	const tonic = NoteType.Note_D4;
 	return [
-		tonic,         // D
-		tonic + 2,     // E
-		tonic + 3,     // F
-		tonic + 5,     // G
-		tonic + 7,     // A
-		tonic + 8,     // Bb
-		tonic + 10,    // C
+		tonic,
+		tonic + 2,
+		tonic + 3,
+		tonic + 5,
+		tonic + 7,
+		tonic + 8,
+		tonic + 10,
 	];
 }

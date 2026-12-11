@@ -15,18 +15,15 @@ describe('ExportToFile', () => {
 		await mkdir('tests/temp', { recursive: true });
 	});
 
-	// Store test files to clean up
 	const testFiles: string[] = [];
 
 	afterEach(async () => {
-		// Clean up test files after each test
 		for (const file of testFiles) {
 			try {
 				if (existsSync(file)) {
 					await unlink(file);
 				}
 			} catch (e) {
-				// Ignore errors during cleanup
 			}
 		}
 		testFiles.length = 0;
@@ -212,7 +209,7 @@ describe('ExportToFile', () => {
 			exporter.setTitle('Title');
 			exporter.setComposer('Composer');
 			const phrase = new Phrase();
-			const keyInfo = getKey('G', 'major'); // G major has sharps
+			const keyInfo = getKey('G', 'major');
 
 			phrase.setKey(keyInfo);
 			phrase.addNoteToUpperVoice(new Note(NoteType.Note_F4_sharp, 4));
@@ -222,7 +219,6 @@ describe('ExportToFile', () => {
 
 			const output = await exporter.writeOutput();
 
-			// Should use "is" notation for sharps in LilyPond
 			expect(output).toContain('fis');
 		});
 
@@ -234,7 +230,7 @@ describe('ExportToFile', () => {
 			exporter.setTitle('Title');
 			exporter.setComposer('Composer');
 			const phrase = new Phrase();
-			const keyInfo = getKey('F', 'major'); // F major has flats
+			const keyInfo = getKey('F', 'major');
 
 			phrase.setKey(keyInfo);
 			phrase.addNoteToUpperVoice(new Note(NoteType.Note_B4_flat, 4));
@@ -244,7 +240,6 @@ describe('ExportToFile', () => {
 
 			const output = await exporter.writeOutput();
 
-			// Should use "es" notation for flats in LilyPond
 			expect(output).toContain('bes');
 		});
 
@@ -313,17 +308,15 @@ describe('ExportToFile', () => {
 			exporter.setComposer('Composer');
 			const phrase = new Phrase();
 
-			// C3 (octave below middle C)
 			phrase.addNoteToUpperVoice(new Note(NoteType.Note_C3, 4));
-			// C5 (octave above middle C)
 			phrase.addNoteToLowerVoice(new Note(NoteType.Note_C5, 4));
 
 			exporter.addPhrase(phrase);
 
 			const output = await exporter.writeOutput();
 
-			expect(output).toContain('c4'); // C3 notation
-			expect(output).toContain("c''4"); // C5 notation
+			expect(output).toContain('c4');
+			expect(output).toContain("c''4");
 		});
 
 		test('should convert different note lengths', async () => {
@@ -335,10 +328,10 @@ describe('ExportToFile', () => {
 			exporter.setComposer('Composer');
 			const phrase = new Phrase();
 
-			phrase.addNoteToUpperVoice(new Note(NoteType.Note_C4, 1)); // Whole note
-			phrase.addNoteToUpperVoice(new Note(NoteType.Note_D4, 2)); // Half note
-			phrase.addNoteToUpperVoice(new Note(NoteType.Note_E4, 4)); // Quarter note
-			phrase.addNoteToUpperVoice(new Note(NoteType.Note_F4, 8)); // Eighth note
+			phrase.addNoteToUpperVoice(new Note(NoteType.Note_C4, 1));
+			phrase.addNoteToUpperVoice(new Note(NoteType.Note_D4, 2));
+			phrase.addNoteToUpperVoice(new Note(NoteType.Note_E4, 4));
+			phrase.addNoteToUpperVoice(new Note(NoteType.Note_F4, 8));
 
 			phrase.addNoteToLowerVoice(new Note(NoteType.Note_C4, 1));
 			phrase.addNoteToLowerVoice(new Note(NoteType.Note_D4, 2));
@@ -403,7 +396,6 @@ describe('ExportToFile', () => {
 
 			const output = await exporter.writeOutput();
 
-			// Should not contain any tie markers
 			expect(output).not.toContain('~');
 		});
 
@@ -431,9 +423,7 @@ describe('ExportToFile', () => {
 
 			const output = await exporter.writeOutput();
 
-			// First G should be tied
 			expect(output).toContain("g'8~");
-			// A should not be tied
 			expect(output).toContain("a'8");
 			expect(output).not.toContain("a'8~");
 		});
@@ -446,7 +436,7 @@ describe('ExportToFile', () => {
 			exporter.setTitle('Title');
 			exporter.setComposer('Composer');
 			const phrase = new Phrase();
-			const keyInfo = getKey('F', 'major'); // flat key
+			const keyInfo = getKey('F', 'major');
 
 			phrase.setKey(keyInfo);
 
@@ -496,7 +486,6 @@ describe('ExportToFile', () => {
 	});
 });
 
-// Helper function to create a simple test phrase
 function createTestPhrase(): Phrase {
 	const phrase = new Phrase();
 	const keyInfo = getKey('C', 'major');
@@ -505,7 +494,6 @@ function createTestPhrase(): Phrase {
 	phrase.setTimeSignature('4/4');
 	phrase.setMode('major');
 
-	// Add a few notes to make it valid
 	phrase.addNoteToUpperVoice(new Note(NoteType.Note_C5, 4));
 	phrase.addNoteToUpperVoice(new Note(NoteType.Note_D5, 4));
 	phrase.addNoteToUpperVoice(new Note(NoteType.Note_E5, 4));

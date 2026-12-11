@@ -4,16 +4,13 @@ import { NoteType } from './types-and-globals.js';
 import { ExportToFile } from './export-to-file.js';
 import { WritePhrase } from './write-phrase.js';
 
-// Verbose logging utility function
 export function verboseLog(...args: any[]): void {
-	// Only log if verbose logging is enabled
 	if (typeof window !== 'undefined' && (window as any).verboseLogging) {
 		console.log(...args);
 	}
 }
 
 export async function getNumberInput(prompt: string): Promise<number> {
-	// Browser environment - not supported
 	if (typeof window !== 'undefined') {
 		throw new Error('getNumberInput not supported in browser environment');
 	}
@@ -42,7 +39,6 @@ export async function getNumberInput(prompt: string): Promise<number> {
 }
 
 export async function getStringInput(prompt: string): Promise<string> {
-	// Browser environment - not supported
 	if (typeof window !== 'undefined') {
 		throw new Error('getStringInput not supported in browser environment');
 	}
@@ -159,15 +155,12 @@ export function getSuffix(keyLabelNumber: number): string {
 export async function generateExample(): Promise<void> {
 	console.log('🎵 Generating Example Counterpoint Phrases...\n');
 
-	// Generate different examples to showcase variety
 	const examples = [
-		// Five Species Counterpoint
 		{ key: 'C', measures: 4, species: 1, timeSignature: '4/4', name: 'C Major First Species' },
 		{ key: 'G', measures: 3, species: 2, timeSignature: '3/4', name: 'G Major Second Species' },
 		{ key: 'F', measures: 2, species: 3, timeSignature: '4/4', name: 'F Major Third Species' },
 		{ key: 'Bb', measures: 3, species: 4, timeSignature: '4/4', name: 'Bb Major Fourth Species' },
 		{ key: 'D', measures: 2, species: 5, timeSignature: '2/4', name: 'D Major Fifth Species' },
-		// Legacy Species
 		{ key: 'Ab', measures: 2, species: -1, timeSignature: '4/4', name: 'Ab Major Legacy Imitative' },
 		{ key: 'E', measures: 3, species: -2, timeSignature: '4/4', name: 'E Major Legacy First Species' },
 		{ key: 'Db', measures: 2, species: -4, timeSignature: '4/4', name: 'Db Major Legacy Second Species' }
@@ -196,7 +189,6 @@ export async function generateExample(): Promise<void> {
 		console.log('');
 	}
 
-	// In browser environment, return the generated content
 	if (typeof window !== 'undefined') {
 		console.log('🎼 All examples generated! Use "View as Sheet Music" to see the results.');
 		const output = await exportToFile.writeOutput();
@@ -217,15 +209,12 @@ export async function generateExample(): Promise<void> {
 export async function analyzeCounterpoint(): Promise<void> {
 	console.log('🔍 Analyzing Counterpoint Generation System...\n');
 
-	// Test different configurations
 	const testConfigs = [
-		// Five Species Counterpoint
 		{ key: 'C', measures: 2, species: 1, name: 'Simple First Species' },
 		{ key: 'G', measures: 3, species: 2, name: 'Second Species Example' },
 		{ key: 'F', measures: 2, species: 3, name: 'Third Species Test' },
 		{ key: 'Bb', measures: 2, species: 4, name: 'Fourth Species Test' },
 		{ key: 'D', measures: 2, species: 5, name: 'Fifth Species Test' },
-		// Legacy Species
 		{ key: 'A', measures: 2, species: -1, name: 'Legacy Imitative Test' },
 		{ key: 'Eb', measures: 3, species: -2, name: 'Legacy First Species Test' },
 		{ key: 'F#', measures: 2, species: -4, name: 'Legacy Second Species Test' }
@@ -251,7 +240,6 @@ export async function analyzeCounterpoint(): Promise<void> {
 			console.log(`   🎵 Upper voice: ${upperVoice.length} notes`);
 			console.log(`   🎵 Lower voice: ${lowerVoice.length} notes`);
 
-			// Show first few notes for preview
 			if (upperVoice.length > 0) {
 				const firstNote = upperVoice[0].getNote();
 				console.log(`   🎹 First upper note: ${NoteType[firstNote]} (${firstNote})`);

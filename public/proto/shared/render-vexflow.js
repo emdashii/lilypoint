@@ -1,6 +1,3 @@
-// VexFlow 5 renderer: draws phrases straight from note data, no text format
-// in between. Returns SVG elements plus a map from notes to their SVG groups
-// so playback can highlight them.
 import { layoutPhrase } from './notation.js';
 import { loadScript, inheritColor } from './ui.js';
 import { TICKS_PER_WHOLE } from './core.js';
@@ -16,7 +13,6 @@ export function ensureVexFlow() {
 			const style = document.createElement('style');
 			style.textContent = FONT_CSS;
 			document.head.append(style);
-			// Touch both faces so the browser actually fetches them.
 			const probe = document.createElement('span');
 			probe.style.cssText = 'position:absolute;left:-9999px;font-family:Bravura';
 			probe.textContent = '';
@@ -60,7 +56,6 @@ export async function renderSystems(container, results, opts = {}) {
 	const systemGap = opts.systemGap ?? 70;
 	const leftPad = 12, rightPad = 12;
 
-	// Flatten to measures with context.
 	const items = [];
 	results.forEach((r, ri) => {
 		const layout = layoutPhrase(r);
@@ -84,12 +79,11 @@ export async function renderSystems(container, results, opts = {}) {
 	renderer.resize(width, height);
 	const ctx = renderer.getContext();
 	const noteMap = new Map();
-	let prev = { upper: null, lower: null }; // for ties across measures/lines
+	let prev = { upper: null, lower: null };
 	let prevLine = { upper: -1, lower: -1 };
 
 	lines.forEach((line, li) => {
 		const top = 20 + li * systemHeight;
-		// Build notes and voices first to measure minimum widths.
 		const built = line.map(item => {
 			const voices = {};
 			for (const v of ['upper', 'lower']) {
@@ -111,7 +105,6 @@ export async function renderSystems(container, results, opts = {}) {
 			if (b.item.timeChange || (i === 0 && li === 0)) s.addTimeSignature(b.item.r.spec.time);
 			return s;
 		});
-		// Distribute width: fixed modifier space + proportional note space.
 		const mods = staves.map(s => { s.setContext(ctx); s.format?.(); return s.getNoteStartX() - s.getX(); });
 		modifierWidth = mods.reduce((a, b) => a + b, 0);
 		const totalMin = built.reduce((a, b) => a + b.min, 0);

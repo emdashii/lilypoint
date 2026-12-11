@@ -8,7 +8,6 @@ assert.deepEqual(decodeSpecs(encodeSpecs(specs)),specs);
 const legacy=defaultSpec({seed:42});
 assert.deepEqual(decodeSpecs(encodeSpecs([legacy])),[legacy]);
 assert.deepEqual(decodeSpecs(''),[],'An intentionally empty sheet stays empty');
-// Typed tempo becomes a whole number from 30 to 200, so a saved phrase reopens intact.
 const typedTempo=value=>{
   const fields={tempo:{value},hands:{value:'both'},countin:{checked:false},loop:{checked:false}};
   globalThis.document={getElementById:id=>fields[id]};
@@ -19,7 +18,6 @@ for(const [typed,tempo] of [['',80],['0',80],['29',30],['30',30],['30.5',31],['2
   assert.equal(spec.tempo,tempo,`Typed tempo ${JSON.stringify(typed)}`);
   assert.deepEqual(decodeSpecs(encodeSpecs([spec])),[spec],`Typed tempo ${JSON.stringify(typed)} keeps its phrase`);
 }
-// Links saved before that rule split a fractional tempo into two fields.
 assert.deepEqual(decodeSpecs('C.major.1.2.2-4.1.30.5_D.minor.2.4.4-4.7.80'),
   [defaultSpec({key:'C',measures:2,time:'2/4',seed:1,tempo:31}),defaultSpec({key:'D',mode:'minor',species:2,seed:7,tempo:80})]);
 const results=specs.map(generatePhrase);
@@ -29,7 +27,7 @@ assert.equal((score.match(/\[Q:1\/4=110\]/g)||[]).length,1,'Only the changed tem
 assert.equal((score.match(/\[M:3\/4\]/g)||[]).length,2,'Meter change appears in both voices');
 assert.equal((score.match(/\[M:4\/4\]/g)||[]).length,0,'An unchanged meter is not repeated');
 assert.equal((score.match(/\[K:C\]/g)||[]).length,0,'An unchanged key is not repeated');
-globalThis.window={}; // Use the browser exporter without writing a CLI output file.
+globalThis.window={};
 const ly=await toLilyPond(results);
 delete globalThis.window;
 assert.equal((ly.match(/\\tempo 4 = /g)||[]).length,2);

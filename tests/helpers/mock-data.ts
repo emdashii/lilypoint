@@ -8,15 +8,14 @@ import { KeyInfo } from '../../src/key.js';
  * Returns an array of Note objects
  */
 export function generateMockCantusFirmus(length: number = 4): Note[] {
-	// Simple C major cantus firmus pattern
 	const pattern = [
-		NoteType.Note_C4,  // 39
-		NoteType.Note_D4,  // 41
-		NoteType.Note_E4,  // 43
-		NoteType.Note_F4,  // 44
-		NoteType.Note_E4,  // 43
-		NoteType.Note_D4,  // 41
-		NoteType.Note_C4,  // 39
+		NoteType.Note_C4,
+		NoteType.Note_D4,
+		NoteType.Note_E4,
+		NoteType.Note_F4,
+		NoteType.Note_E4,
+		NoteType.Note_D4,
+		NoteType.Note_C4,
 	];
 
 	const notes: Note[] = [];
@@ -31,15 +30,14 @@ export function generateMockCantusFirmus(length: number = 4): Note[] {
  * Generate a simple counterpoint line for testing
  */
 export function generateMockCounterpoint(length: number = 4): Note[] {
-	// Simple counterpoint in C major (mostly thirds and sixths above)
 	const pattern = [
-		NoteType.Note_E4,  // 43 (third above C)
-		NoteType.Note_F4,  // 44 (third above D)
-		NoteType.Note_G4,  // 46 (third above E)
-		NoteType.Note_A4,  // 48 (third above F)
-		NoteType.Note_G4,  // 46 (third above E)
-		NoteType.Note_F4,  // 44 (third above D)
-		NoteType.Note_E4,  // 43 (third above C)
+		NoteType.Note_E4,
+		NoteType.Note_F4,
+		NoteType.Note_G4,
+		NoteType.Note_A4,
+		NoteType.Note_G4,
+		NoteType.Note_F4,
+		NoteType.Note_E4,
 	];
 
 	const notes: Note[] = [];
@@ -56,31 +54,28 @@ export function generateMockCounterpoint(length: number = 4): Note[] {
 export function createMockFirstSpeciesPhrase(): Phrase {
 	const phrase = new Phrase();
 
-	// Cantus firmus (lower voice) - simple C major melody
 	const cantusFirmus = [
-		NoteType.Note_C4,  // 39
-		NoteType.Note_D4,  // 41
-		NoteType.Note_E4,  // 43
-		NoteType.Note_D4,  // 41
-		NoteType.Note_C4,  // 39
+		NoteType.Note_C4,
+		NoteType.Note_D4,
+		NoteType.Note_E4,
+		NoteType.Note_D4,
+		NoteType.Note_C4,
 	];
 
-	// Counterpoint (upper voice) - consonant intervals only
 	const counterpoint = [
-		NoteType.Note_C5,  // 51 (octave above - perfect consonance)
-		NoteType.Note_B4,  // 50 (minor 7th -> actually 9 semitones = major 6th, consonant)
-		NoteType.Note_C5,  // 51 (minor 6th above E)
-		NoteType.Note_F4,  // 44 (perfect 5th above D)
-		NoteType.Note_E4,  // 43 (major 3rd above C -> actually same octave, so unison)
+		NoteType.Note_C5,
+		NoteType.Note_B4,
+		NoteType.Note_C5,
+		NoteType.Note_F4,
+		NoteType.Note_E4,
 	];
 
-	// Let me fix this - ensure proper consonant intervals
 	const correctCounterpoint = [
-		NoteType.Note_C5,  // 51 (octave above C4=39, interval = 12, mod 12 = 0, unison/octave)
-		NoteType.Note_F4,  // 44 (above D4=41, interval = 3, minor 3rd, consonant)
-		NoteType.Note_G4,  // 46 (above E4=43, interval = 3, minor 3rd, consonant)
-		NoteType.Note_F4,  // 44 (above D4=41, interval = 3, minor 3rd, consonant)
-		NoteType.Note_C5,  // 51 (above C4=39, interval = 12, octave, perfect consonance)
+		NoteType.Note_C5,
+		NoteType.Note_F4,
+		NoteType.Note_G4,
+		NoteType.Note_F4,
+		NoteType.Note_C5,
 	];
 
 	for (const note of cantusFirmus) {
@@ -103,20 +98,18 @@ export function createMockFirstSpeciesPhrase(): Phrase {
 export function createInvalidFirstSpeciesPhrase(): Phrase {
 	const phrase = new Phrase();
 
-	// Cantus firmus
 	const cantusFirmus = [
-		NoteType.Note_C4,  // 39
-		NoteType.Note_D4,  // 41
-		NoteType.Note_E4,  // 43
-		NoteType.Note_D4,  // 41
+		NoteType.Note_C4,
+		NoteType.Note_D4,
+		NoteType.Note_E4,
+		NoteType.Note_D4,
 	];
 
-	// Invalid counterpoint with parallel fifths
 	const counterpoint = [
-		NoteType.Note_G4,  // 46 (perfect 5th above C4=39, interval=7)
-		NoteType.Note_A4,  // 48 (perfect 5th above D4=41, interval=7) <- PARALLEL FIFTH!
-		NoteType.Note_B4,  // 50 (major 7th above E4=43, interval=7) <- PARALLEL FIFTH!
-		NoteType.Note_A4,  // 48 (perfect 5th above D4=41, interval=7) <- PARALLEL FIFTH!
+		NoteType.Note_G4,
+		NoteType.Note_A4,
+		NoteType.Note_B4,
+		NoteType.Note_A4,
 	];
 
 	for (const note of cantusFirmus) {
@@ -153,8 +146,8 @@ export function createMockKeyInfo(
  */
 export function generateMockScaleDegrees(tonic: NoteType = NoteType.Note_C4, mode: 'major' | 'minor' = 'major'): number[] {
 	const scalePattern = mode === 'major'
-		? [0, 2, 4, 5, 7, 9, 11]  // Major scale intervals
-		: [0, 2, 3, 5, 7, 8, 10]; // Natural minor scale intervals
+		? [0, 2, 4, 5, 7, 9, 11]
+		: [0, 2, 3, 5, 7, 8, 10];
 
 	return scalePattern.map(interval => tonic + interval);
 }
@@ -173,14 +166,11 @@ export function createNotesFromValues(values: NoteType[], length: number = 4): N
 export function generateRandomCantusFirmus(length: number, tonic: NoteType, scaleDegrees: number[]): Note[] {
 	const notes: Note[] = [];
 
-	// Start on tonic
 	notes.push(new Note(tonic, 4));
 
-	// Middle notes - stepwise motion within scale
 	for (let i = 1; i < length - 1; i++) {
 		const previousNote = notes[i - 1].getNote();
 
-		// Find scale degrees near the previous note
 		const nearbyDegrees = scaleDegrees.filter(degree =>
 			Math.abs(degree - previousNote) <= 4 && degree !== previousNote
 		);
@@ -189,12 +179,10 @@ export function generateRandomCantusFirmus(length: number, tonic: NoteType, scal
 			const randomIndex = Math.floor(Math.random() * nearbyDegrees.length);
 			notes.push(new Note(nearbyDegrees[randomIndex] as NoteType, 4));
 		} else {
-			// Fallback: move by step
 			notes.push(new Note(previousNote + 2 as NoteType, 4));
 		}
 	}
 
-	// End on tonic
 	notes.push(new Note(tonic, 4));
 
 	return notes;

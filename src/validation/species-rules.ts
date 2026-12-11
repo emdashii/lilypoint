@@ -38,10 +38,6 @@ export interface SpeciesInput {
 	species: number;
 }
 
-// ---------------------------------------------------------------------------
-// Interval helpers
-// ---------------------------------------------------------------------------
-
 export const CONSONANT_MOD12 = [0, 3, 4, 7, 8, 9];
 export const PERFECT_MOD12 = [0, 7];
 
@@ -56,10 +52,6 @@ export function isPerfect(interval: number): boolean {
 export function isStep(semitones: number): boolean {
 	return Math.abs(semitones) >= 1 && Math.abs(semitones) <= 2;
 }
-
-// ---------------------------------------------------------------------------
-// Alignment
-// ---------------------------------------------------------------------------
 
 /** Split sounding CP events at cantus changes for harmonic analysis. */
 export function alignToCantusFirmus(input: SpeciesInput): AlignedEvent[] {
@@ -113,10 +105,6 @@ export function mergeTies(voice: TimedEvent[]): TimedEvent[] {
 export function soundingPitches(voice: TimedEvent[]): number[] {
 	return mergeTies(voice).filter(e => e.pitch !== null).map(e => e.pitch as number);
 }
-
-// ---------------------------------------------------------------------------
-// Shared vertical rules
-// ---------------------------------------------------------------------------
 
 /** First sounding simultaneity must be a perfect consonance (unison/5th/8ve). */
 export function checkBeginsPerfect(input: SpeciesInput): Violation[] {
@@ -225,8 +213,8 @@ export function checkNoParallelPerfects(input: SpeciesInput): Violation[] {
 			const a = events[i];
 			const b = events[i + 1];
 			if (a.interval === null || b.interval === null) continue;
-			if (a.cfIndex === b.cfIndex) continue; // CF hasn't moved: oblique, not parallel
-			if (a.event.pitch === b.event.pitch) continue; // CP repeats/ties: oblique
+			if (a.cfIndex === b.cfIndex) continue;
+			if (a.event.pitch === b.event.pitch) continue;
 			const ia = a.interval % 12;
 			const ib = b.interval % 12;
 			if (ia === ib && (ia === 0 || ia === 7)) {
@@ -243,11 +231,7 @@ export function checkNoParallelPerfects(input: SpeciesInput): Violation[] {
 	return violations;
 }
 
-// ---------------------------------------------------------------------------
-// Shared melodic rules (applied to the counterpoint line)
-// ---------------------------------------------------------------------------
-
-const MELODIC_DISSONANT_LEAPS = new Set([6, 10, 11]); // tritone, minor 7th, major 7th
+const MELODIC_DISSONANT_LEAPS = new Set([6, 10, 11]);
 
 /** Melodic motion: no leaps larger than an octave, no dissonant leaps. */
 export function checkMelodicLeaps(voice: TimedEvent[]): Violation[] {
@@ -285,15 +269,11 @@ export function checkFinalApproachByStep(voice: TimedEvent[]): Violation[] {
 	return [];
 }
 
-// ---------------------------------------------------------------------------
-// Dissonance classification (species 2-5)
-// ---------------------------------------------------------------------------
-
 export type DissonanceKind =
-	| 'passing'        // approached and left by step, same direction
-	| 'neighbor'       // approached and left by step, opposite direction (returns)
-	| 'suspension'     // tied from a consonance, resolves down by step
-	| 'cambiata'       // left by leap of a third downward then resolves by step
+	| 'passing'
+	| 'neighbor'
+	| 'suspension'
+	| 'cambiata'
 	| 'unclassified';
 
 /**
@@ -314,7 +294,6 @@ export function classifyDissonance(
 	const approach = prev?.event.pitch != null ? pitch - prev.event.pitch : null;
 	const leave = next?.event.pitch != null ? (next.event.pitch as number) - pitch : null;
 
-	// Suspension: tied into this (dissonant) event, resolving down by step
 	if (a.tiedFromPrevious && prev?.interval != null && isConsonant(prev.interval) &&
 		next?.interval != null && isConsonant(next.interval) &&
 		leave !== null && (leave === -1 || leave === -2)) {
@@ -326,8 +305,6 @@ export function classifyDissonance(
 			if (Math.sign(approach) === Math.sign(leave)) return 'passing';
 			return 'neighbor';
 		}
-		// Cambiata: enter by step, leave by leap of a third in the same direction,
-		// with the note after resolving by step in the opposite direction
 		if (isStep(approach) && Math.abs(leave) >= 3 && Math.abs(leave) <= 4) {
 			const after = index < aligned.length - 2 ? aligned[index + 2] : null;
 			if (after?.event.pitch != null && next?.event.pitch != null) {

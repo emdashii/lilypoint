@@ -19,7 +19,6 @@ export function pills(node, label, values, selected, onPick, name = String) {
   node.replaceChildren(el('span', { class:'label' }, label), ...values.map(v => el('button', { type:'button', class:'pill', 'aria-pressed': String(typeof selected === 'function' ? selected(v) : v === selected), onclick:() => onPick(v) }, name(v))));
 }
 export function abc(results, tempo = 80, perLine = 4) {
-  // Curly braces put the voices on separate, joined staves. Parentheses merge them.
   return toABC(results, { tempo, measuresPerLine:perLine }).replace('%%score (1 2)', '%%score {1 2}');
 }
 export function draw(node, results, tempo = 80, width, forPrint = false, context = {}) {
@@ -32,7 +31,6 @@ export function draw(node, results, tempo = 80, width, forPrint = false, context
     oneSvgPerLine:true, paddingtop:18, paddingbottom:28, paddingleft:8, paddingright:8,
     staffsep:65, stretchlast:true,
   })[0];
-  // Keep the actual meter and tempo in the parsed tune for audio; suppress only repeated ink.
   if(context.previous?.time===results[0].spec.time)node.querySelectorAll('.abcjs-time-signature').forEach(n=>n.remove());
   if(context.previous && (context.previous.tempo||80)===(results[0].spec.tempo||tempo))node.querySelectorAll('.abcjs-tempo').forEach(n=>n.remove());
   return visual;
@@ -42,7 +40,6 @@ export async function exportScore(results, title, pdf = true, composer = '') {
   const holder = el('div', { style:{ position:'absolute', left:'-10000px', top:'0', width:'780px', color:'#000', background:'#fff' } });
   document.body.append(holder);
   try {
-    // Render afresh without selection/highlight. Every SVG is a complete two-staff system.
     draw(holder, results, 80, 760, true);
     const svgs = [...holder.querySelectorAll('svg')];
     for (const svg of svgs) {
@@ -77,7 +74,6 @@ export async function downloadLilyPond(results,title,composer='lilypoint') {
   try { downloadText(safeFilename(title)+'.ly',await toLilyPond(results,{title,composer}));status('LilyPond downloaded'); }
   catch(e){status('LilyPond export failed: '+e.message);}
 }
-// One audio-clock position governs range boundaries, progress and notation highlighting.
 export class Piano {
   constructor(onState) {this.onState=onState;this.epoch=0;this.active=false;this.paused=false;this.timers=[];this.clicks=[];this.ticks=0;}
   release() {
@@ -176,6 +172,5 @@ export class Piano {
 }
 export function transportOptions() { return {tempo:normalizeTempo($('tempo').value),hands:$('hands').value,countin:$('countin').checked,loop:$('loop').checked}; }
 export function wireTransport(piano) {
-  // Show the tempo that will be played and saved.
   $('tempo').addEventListener('change',()=>{ $('tempo').value=transportOptions().tempo; });
   for(const id of ['tempo','hands','countin','loop']) $(id).addEventListener('change',()=>{ piano.stop(); status('Ready'); }); addEventListener('pagehide',()=>piano.stop()); }

@@ -9,7 +9,6 @@ import { Note } from '../../src/note.js';
 
 describe('WritePhrase Integration', () => {
 	describe('Species rhythm and note lengths', () => {
-		// Helper: compute total beats for a voice (LilyPond duration N = 1/N of whole = 4/N quarter beats)
 		function totalBeats(voice: Note[]): number {
 			return voice.reduce((sum, n) => sum + 4 / n.getLength(), 0);
 		}
@@ -38,7 +37,6 @@ describe('WritePhrase Integration', () => {
 			for (let i = 0; i < upper.length - 1; i++) {
 				expect(upper[i].getLength()).toBe(8);
 			}
-			// final note is held for the whole final CF note
 			expect(upper[upper.length - 1].getLength()).toBe(4);
 			for (const note of phrase.getLowerVoice()) {
 				expect(note.getLength()).toBe(4);
@@ -68,7 +66,6 @@ describe('WritePhrase Integration', () => {
 			const phrase = wp.getPhrase();
 			const upper = phrase.getUpperVoice();
 
-			// syncopated halves relative to the CF: eighths in 4/4, final note held
 			for (let i = 0; i < upper.length - 1; i++) {
 				expect(upper[i].getLength()).toBe(8);
 			}
@@ -85,8 +82,6 @@ describe('WritePhrase Integration', () => {
 				wp.writeThePhrase();
 				const phrase = wp.getPhrase();
 
-				// Florid rhythm uses whole, half, and quarter subdivisions of a cantus note:
-				// quarters, eighths, and sixteenths against quarter-note cantus beats.
 				for (const note of phrase.getUpperVoice()) {
 					expect([4, 8, 16]).toContain(note.getLength());
 				}
@@ -121,7 +116,6 @@ describe('WritePhrase Integration', () => {
 		});
 
 		test('Species 2: note lengths should scale with time signature beat unit', () => {
-			// In 6/8, beat unit is 8; upper should be 8*2=16
 			const wp = new WritePhrase('C', 4, 2, '6/8');
 			wp.setSeed(12345);
 			wp.writeThePhrase();

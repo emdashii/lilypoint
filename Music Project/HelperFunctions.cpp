@@ -32,10 +32,6 @@ void getInput(const string& prompt, string& variable) {
 	} while (error);
 }
 
-/**
- * @brief
- * This function is used to generate the code for the Note enum -- please don't remove this function as we may want to use it later
- */
 void GenerateNoteEnum() {
 	char letter = 'A';
 	int keyNumber = 0;
@@ -43,33 +39,23 @@ void GenerateNoteEnum() {
 
 	for (; keyNumber < 88; keyNumber++) {
 
-		// Check and update letter and keyLabelNumber
 		if (letter == 'H') letter = 'A';
 		if (letter == 'C') keyLabelNumber++;
 
-		// Print note assignment line for current note
 		cout << "Note_" << letter << keyLabelNumber << " = " << keyNumber << "," << endl;
 
-		// If necessary, print note assignment lines for sharps and flats
 		if (letter != 'B' && letter != 'E' && keyNumber < 87) {
 			keyNumber++;
-			// Print note assignment line for current letter's sharp
 			cout << "Note_" << letter << keyLabelNumber << "_sharp" << " = " << keyNumber << "," << endl;
-			// Print note assignment line for next letter's flat
 			char nextLetter = letter + 1;
 			if (nextLetter == 'H') nextLetter = 'A';
 			cout << "Note_" << nextLetter << keyLabelNumber << "_flat" << " = " << keyNumber << "," << endl;
 		}
 
-		// Increment values
 		letter++;
 	}
 }
 
-/**
- * @brief
- * This function is used to generate the code for the Note enum -- please don't remove this function as we may want to use it later
- */
 void GenerateNoteVector() {
 	char letter = 'A';
 	int keyNumber = 0;
@@ -77,34 +63,23 @@ void GenerateNoteVector() {
 
 	for (; keyNumber < 88; keyNumber++) {
 
-		// Check and update letter and keyLabelNumber
 		if (letter == 'H') letter = 'A';
 		if (letter == 'C') keyLabelNumber++;
 
-		//make_pair("Note_A0", 0),
-		// Print note assignment line for current note
 		cout << "make_pair(\"Note_" << letter << keyLabelNumber << "\", " << keyNumber << ")," << endl;
 
-		// If necessary, print note assignment lines for sharps and flats
 		if (letter != 'B' && letter != 'E' && keyNumber < 87) {
 			keyNumber++;
-			// Print note assignment line for current letter's sharp
 			cout << "make_pair(\"Note_" << letter << keyLabelNumber << "_sharp" << "\", " << keyNumber << ")," << endl;
-			// Print note assignment line for next letter's flat
 			char nextLetter = letter + 1;
 			if (nextLetter == 'H') nextLetter = 'A';
 			cout << "make_pair(\"Note_" << nextLetter << keyLabelNumber << "_flat" << "\", " << keyNumber << ")," << endl;
 		}
 
-		// Increment values
 		letter++;
 	}
 }
 
-/**
- * @brief
- * This function is used to generate the code for the ExportToFile::convertNoteToOutput function -- please don't remove this function as we may want to use it later
- */
 void GenerateNoteConversionCases() {
 	char letter = 'A';
 	int keyNumber = 0;
@@ -114,44 +89,22 @@ void GenerateNoteConversionCases() {
 
 	for (; keyNumber < 88; keyNumber++) {
 
-		// Check and update letter and keyLabelNumber
 		if (letter == 'H') letter = 'A';
 		if (letter == 'C') keyLabelNumber++;
 
-		// Print case for current note
 		cout << "case Note_" << letter << keyLabelNumber << ":" << endl;
 		cout << "	return \"" << static_cast<char>(tolower(letter)) << getSuffix(keyLabelNumber) << "\" + noteLengthString;" << endl;
 
-		/*
-		 * case Note_A0:
-		 *		return "a,," + noteLengthString;
-		 *		break;
-		 */
-
-		// If necessary, print note assignment lines for sharps and flats
 		if (letter != 'B' && letter != 'E' && keyNumber < 87) {
 			keyNumber++;
-			// Print case for current note's sharp
 			cout << "case Note_" << letter << keyLabelNumber << "_sharp:" << endl;
 			cout << "	return \"" << static_cast<char>(tolower(letter)) << "is" << getSuffix(keyLabelNumber) << "\" + noteLengthString;" << endl;
-
-			// Commented this out because it is unnecessary, as this note is the same as the one above and you can't have two options for the same thing in a switch statement
-			// // Print case for next note's flat
-			// char nextLetter = letter + 1;
-			// if (nextLetter == 'H') nextLetter = 'A';
-			// cout << "case Note_" << nextLetter << keyLabelNumber << "_flat:" << endl;
-			// cout << "	return \"" << static_cast<char>(tolower(letter)) << "es" << getSuffix(keyLabelNumber) << "\" + noteLengthString;" << endl;
 		}
 
-		// Increment values
 		letter++;
 	}
 }
 
-/**
- * @brief
- * This function is a helper function for the one above used to generate the code for the ExportToFile::convertNoteToOutput function -- please don't remove this function as we may want to use it later
- */
 string getSuffix(int keyLabelNumber) {
 	switch (keyLabelNumber) {
 		case 0:
@@ -186,9 +139,7 @@ string getSuffix(int keyLabelNumber) {
 	}
 }
 
-// Tests ExportToFile
 void tests1() {
-	// Test Final Export function
 	Note note1(Note_C4, 4);
 	Note note2(Note_C4, 2);
 	Note note3(Note_D4, 4);
@@ -199,37 +150,16 @@ void tests1() {
 	const vector<Note*> upperPhrase2 = {&note2, &note1};
 	const vector<Note*> lowerPhrase2 = {&note4, &note3};
 
-	// Create some phrases
 	Phrase phrase1(upperPhrase1, lowerPhrase1);
 	Phrase phrase2(upperPhrase2, lowerPhrase2);
 
 	ExportToFile exportTest("lilyPondOutput1", "noice title", "caleb is a great composer");
 	exportTest.addPhrase(phrase1);
 	exportTest.addPhrase(phrase2);
-	// Export
 	exportTest.WriteOutput();
 }
 
-// Tests WritePhrase
 void tests2() {
-	/*
-	GenerateLowerVoice lvTest1;
-	lvTest1.printLowerVoice();
-	GenerateLowerVoice lvTest2(14);
-	lvTest2.printLowerVoice();
-	cout << endl << endl;
-
-	SpeciesOne tijat;
-	tijat.writeImitativeTwoVoices();
-	cout << endl;
-	tijat.writeImitativeTwoVoices(12);
-	cout << endl;
-
-	for (int i = 0; i < 10; i++) {
-		GenerateLowerVoice test(12);
-		test.printLowerVoice();
-	}
-	*/
 	WritePhrase phrase1("C", 3);
 	phrase1.writeThePhrase();
 	phrase1.printPhraseI();
@@ -280,6 +210,5 @@ void tests2() {
 	exportTest.addPhrase(phrase22);
 	exportTest.addPhrase(phrase33);
 	exportTest.addPhrase(phrase44);
-	//exportTest.addPhrase(&phrase55);
 	exportTest.WriteOutput();
 }

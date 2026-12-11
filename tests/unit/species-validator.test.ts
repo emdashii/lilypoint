@@ -28,9 +28,6 @@ function rulesFlagged(violations: { rule: string }[]): string[] {
 	return [...new Set(violations.map(v => v.rule))];
 }
 
-// Keep the rhythm and total duration unchanged when breaking the pitches.
-// The legal control prevents a validator that rejects every dissonance from
-// satisfying the negative assertion; the broken version must name the rule.
 for (const [species, validator, opening] of [
 	[3, new ThirdSpeciesValidator(), "g'4 a'4 g'4 e'4"],
 	[5, new FifthSpeciesValidator(), "g'2 a'4 g'4"],
@@ -78,7 +75,6 @@ describe('FirstSpeciesValidator catches violations', () => {
 	const v = new FirstSpeciesValidator();
 
 	test('parallel fifths', () => {
-		// c-g then d-a: consecutive perfect fifths
 		const result = v.validate(input(1,
 			"c'1 d'1 e'1 d'1 c'1",
 			"g'1 a'1 g'1 f'1 c''1"));
@@ -93,20 +89,16 @@ describe('FirstSpeciesValidator catches violations', () => {
 	});
 
 	test('dissonant vertical interval', () => {
-		// f' against c' below... e'1 vs f'' = m9 -> dissonant? use d'' over e' (m7)
 		const result = v.validate(input(1,
 			"c'1 e'1 d'1 c'1",
 			"g'1 d''1 f'1 c''1"));
 		expect(rulesFlagged(result)).toContain('allConsonant');
 	});
 
-	// Mid-phrase crossing is calibrated-legal (Fux does it); what must still be
-	// flagged is pervasive crossing or crossing at the ends.
 	test('pervasive voice crossing', () => {
 		const result = v.validate(input(1,
 			"c''1 d''1 e''1 d''1 c''1",
 			"g'1 a'1 g'1 f'1 c''1"));
-		// counterpoint declared above the CF but sits below it almost throughout
 		expect(rulesFlagged(result)).toContain('noVoiceCrossing');
 	});
 
@@ -178,16 +170,13 @@ describe('SecondSpeciesValidator catches violations', () => {
 	const v = new SecondSpeciesValidator();
 
 	test('dissonance on the downbeat', () => {
-		// downbeat d'' over c' CF... use f' over c' (P4 = dissonant in two voices)
 		const result = v.validate(input(2,
 			"c'1 d'1 c'1",
 			"r2 g'2 g'2 a'2 c''1"));
-		// g'2 over d'1 downbeat = P4 (5 semitones) -> dissonant strong beat
 		expect(rulesFlagged(result)).toContain('dissonanceTreatment');
 	});
 
 	test('weak-beat dissonance left by leap (not passing)', () => {
-		// b'2 over c' = M7 dissonant, then leaps to e''
 		const result = v.validate(input(2,
 			"c'1 d'1 c'1",
 			"g'2 b'2 f'2 d''2 c''1"));
@@ -195,17 +184,11 @@ describe('SecondSpeciesValidator catches violations', () => {
 	});
 
 	test('note-to-note parallel fifths across the barline', () => {
-		// last note of measure 1 (a' over c' would be 6th)... use e''2 over c'
-		// moving to f''? Simpler: weak-beat g' over c' (P5) -> downbeat a' over d' (P5)
 		const result = v.validate(input(2,
 			"c'1 d'1 c'1",
 			"e'2 g'2 a'2 b'2 c''1"));
 		expect(rulesFlagged(result)).toContain('noParallelPerfects');
 	});
-
-	// NOTE (calibration): perfect intervals on consecutive DOWNBEATS with an
-	// intervening weak-beat note are NOT flagged — Fux writes them (Gradus
-	// Figs. 36, 57, 77). Only note-to-note parallels are errors.
 
 	test('wrong ratio (whole notes in counterpoint)', () => {
 		const result = v.validate(input(2,
@@ -219,16 +202,13 @@ describe('FourthSpeciesValidator catches violations', () => {
 	const v = new FourthSpeciesValidator();
 
 	test('strong-beat dissonance not prepared by tie (not a suspension)', () => {
-		// f' over c'? use d''2 struck fresh on downbeat over c'1: M9 dissonant, no tie
 		const result = v.validate(input(4,
 			"c'1 d'1 c'1",
 			"r2 g'2 e'2 a'2 c''1"));
-		// e'2 on downbeat of measure 2 over d'1 = M2 dissonant, not tied
 		expect(rulesFlagged(result)).toContain('dissonanceTreatment');
 	});
 
 	test('suspension resolving upward is flagged', () => {
-		// g'~ g' over a': g'-a' = M2 dissonance tied, but resolves UP to a'
 		const result = v.validate(input(4,
 			"c'1 a'1 c''1",
 			"r2 g'2~ g'2 a'2 c''1"));

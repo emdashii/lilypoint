@@ -97,7 +97,7 @@ document.getElementById('theme').replaceWith(themeButton());
 const $ = id => document.getElementById(id);
 const player = new Player();
 const filter = { species: new Set([1, 2]), keys: new Set(['any']), modes: new Set(['major', 'minor']), bars: 4 };
-let items = []; // { result, node, kept }
+let items = [];
 let focus = 0;
 
 function chips(container, list, isOn, onPick, label = x => x) {
@@ -136,7 +136,7 @@ function more(n = 3) {
 	$('loading').textContent = 'Writing more phrases';
 	for (let i = 0; i < n; i++) {
 		let result = null;
-		for (let tries = 0; tries < 4 && !result; tries++) { try { result = generate(nextSpec()); } catch (e) { /* try another */ } }
+		for (let tries = 0; tries < 4 && !result; tries++) { try { result = generate(nextSpec()); } catch (e) {} }
 		if (!result) continue;
 		const it = { result, kept: false };
 		it.node = itemNode(it);

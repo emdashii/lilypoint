@@ -31,7 +31,6 @@ export function getKey(keyName: string, mode: string = "major"): KeyInfo {
 	if (mode !== 'major' && mode !== 'minor') throw new Error(`Unsupported mode: ${mode}`);
 
 	if (mode === "minor") {
-		// Minor keys
 		switch (keyName) {
 			case "A":
 				return { key: 'a', type: 'natural', mode: 'minor', notes: [] };
@@ -63,7 +62,6 @@ export function getKey(keyName: string, mode: string = "major"): KeyInfo {
 				throw new Error(`Unsupported minor key: ${keyName}`);
 		}
 	} else {
-		// Major keys (existing)
 		switch (keyName) {
 			case "C":
 				return { key: 'c', type: 'natural', mode: 'major', notes: [] };

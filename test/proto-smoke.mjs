@@ -25,7 +25,6 @@ assert.equal((abc.match(/\[K:E\]\[M:3\/4\]/g) || []).length, 2);
 const abcVoices = abc.split(/^V:[12].*\n/m).slice(1);
 assert.equal(abcVoices.length, 2);
 for (const voice of abcVoices) {
-	// L:1/128 means one written duration unit equals 32 stored ticks.
 	const music = voice.replace(/\[[^\]]*\]/g, '');
 	const durations = [...music.matchAll(/[A-Ga-gz][,']*(\d+)/g)].map(m => Number(m[1]) * 32);
 	assert.equal(durations.reduce((sum, ticks) => sum + ticks, 0), expectedTotalTicks, 'ABC voice spans the complete score');
@@ -47,7 +46,7 @@ for (const [, id, part] of parts) {
 const previousWindow = globalThis.window;
 let lilypond;
 try {
-	globalThis.window = {}; // Exercise the browser exporter without writing a file.
+	globalThis.window = {};
 	lilypond = await core.toLilyPond(results, meta);
 } finally {
 	if (previousWindow === undefined) delete globalThis.window;

@@ -1,4 +1,3 @@
-// Format conversion: phrase results -> measures, ABC, MusicXML, playback notes.
 import { TICKS_PER_WHOLE } from './core.js';
 
 const TYPE_BY_TICKS = { 4096: 'whole', 2048: 'half', 1024: 'quarter', 512: 'eighth', 256: '16th', 128: '32nd', 64: '64th', 32: '128th' };
@@ -24,7 +23,7 @@ export function durationParts(ticks) {
 export function splitIntoMeasures(events, barTicks) {
 	const measures = [];
 	let onset = 0;
-	let carry = false; // previous event was tied into this one
+	let carry = false;
 	events.forEach((ev, srcIndex) => {
 		let remaining = ev.ticks;
 		let first = !carry;
@@ -109,8 +108,7 @@ export function layoutPhrase(result) {
 	return { upper, lower, count, beamTicks: beamGroupTicks(result.beats, result.unit) };
 }
 
-// --- ABC -------------------------------------------------------------------
-const ABC_UNIT = 32; // L:1/128 so every printable duration is an integer multiple
+const ABC_UNIT = 32;
 const APOSTROPHE = String.fromCharCode(39);
 
 function abcPitch(c) {
@@ -172,7 +170,6 @@ export function toABC(results, meta = {}) {
 	return head + 'V:1 clef='+(first.upperClef||'treble')+' name="' + (meta.upperName || '') + '"\n' + voices.upper.trim() + '\nV:2 clef='+(first.lowerClef||'treble')+' name="' + (meta.lowerName || '') + '"\n' + voices.lower.trim() + '\n';
 }
 
-// --- MusicXML --------------------------------------------------------------
 const XML_ACC = { '-2': 'flat-flat', '-1': 'flat', '0': 'natural', '1': 'sharp', '2': 'double-sharp' };
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 

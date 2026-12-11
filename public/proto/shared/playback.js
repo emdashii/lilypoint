@@ -1,5 +1,3 @@
-// Tiny Web Audio player. No samples to download: two detuned oscillators,
-// a low-pass filter, and a plucked envelope give a soft piano-ish tone.
 import { TICKS_PER_WHOLE } from './core.js';
 
 export class Player {
@@ -96,7 +94,6 @@ export class Player {
 		this.playing = false;
 		if (this.raf) cancelAnimationFrame(this.raf);
 		if (this.ctx) {
-			// Fastest way to silence scheduled oscillators: swap the master gain.
 			const old = this.master;
 			old.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02);
 			setTimeout(() => old.disconnect(), 200);

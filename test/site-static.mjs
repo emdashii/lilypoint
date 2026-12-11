@@ -52,8 +52,6 @@ if (!about.includes('id="privacy"') || !about.includes('umami.is/privacy')) {
 	process.exit(1);
 }
 
-// Pageviews count rooms, not editor state: the score, title, and composer live in the
-// query string, which the tracker must drop from both url and referrer. Production only.
 const trackedPages = ['index', 'practice', 'about', 'classic', '404'].map(name => `dist/${name}.html`);
 for (const file of new Glob('dist/**/*.html').scanSync('.')) {
 	const tags = readFileSync(file, 'utf8').match(/<script[^>]*cloud\.umami\.is[^>]*>/g) ?? [];
@@ -83,7 +81,6 @@ if (!notFound.includes('href="/"') || !notFound.includes('href="/practice.html"'
 	process.exit(1);
 }
 
-// Every inline <script> must be allowed by hash, or the CSP blocks it.
 const csp = readFileSync('dist/_headers', 'utf8').match(/^\s*Content-Security-Policy(?:-Report-Only)?: (.+)$/m)?.[1];
 if (!csp) {
 	console.error('_headers is missing the Content-Security-Policy');

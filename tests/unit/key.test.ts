@@ -89,29 +89,23 @@ describe('getKey', () => {
 		});
 
 		test('should return sharp keys correctly', () => {
-			// G major - 1 sharp
 			const g = getKey('G', 'major');
 			expect(g.notes).toEqual(['fis']);
 
-			// D major - 2 sharps
 			const d = getKey('D', 'major');
 			expect(d.notes).toEqual(['fis', 'cis']);
 
-			// A major - 3 sharps
 			const a = getKey('A', 'major');
 			expect(a.notes).toEqual(['fis', 'cis', 'gis']);
 		});
 
 		test('should return flat keys correctly', () => {
-			// F major - 1 flat
 			const f = getKey('F', 'major');
 			expect(f.notes).toEqual(['bes']);
 
-			// Bb major - 2 flats
 			const bb = getKey('Bb', 'major');
 			expect(bb.notes).toEqual(['bes', 'ees']);
 
-			// Eb major - 3 flats
 			const eb = getKey('Eb', 'major');
 			expect(eb.notes).toEqual(['bes', 'ees', 'aes']);
 		});
@@ -149,17 +143,14 @@ describe('getKey', () => {
 		});
 
 		test('should return sharp minor keys correctly', () => {
-			// E minor - 1 sharp
 			const e = getKey('E', 'minor');
 			expect(e.notes).toEqual(['fis']);
 
-			// B minor - 2 sharps
 			const b = getKey('B', 'minor');
 			expect(b.notes).toEqual(['fis', 'cis']);
 		});
 
 		test('should return flat minor keys correctly', () => {
-			// D minor - 1 flat
 			const d = getKey('D', 'minor');
 			expect(d.notes).toEqual(['bes']);
 
@@ -210,7 +201,7 @@ describe('getKey', () => {
 		test('should have correct LilyPond notation for sharp keys', () => {
 			const g = getKey('G', 'major');
 			expect(g.key).toBe('g');
-			expect(g.type).toBe('is'); // Sharp keys use 'is' type
+			expect(g.type).toBe('is');
 
 			const d = getKey('D', 'major');
 			expect(d.type).toBe('is');
@@ -219,10 +210,10 @@ describe('getKey', () => {
 		test('should have correct LilyPond notation for flat keys', () => {
 			const f = getKey('F', 'major');
 			expect(f.key).toBe('f');
-			expect(f.type).toBe('es'); // Flat keys use 'es' type
+			expect(f.type).toBe('es');
 
 			const bb = getKey('Bb', 'major');
-			expect(bb.key).toBe('bes'); // Bb becomes 'bes' in LilyPond
+			expect(bb.key).toBe('bes');
 			expect(bb.type).toBe('es');
 		});
 

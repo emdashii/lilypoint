@@ -11,12 +11,11 @@ try {
   if(state.params.has('score'))exact=parseScore(JSON.parse(state.params.get('score')));
   else if(!state.params.has('p')) {const raw=sessionStorage.getItem(EXACT_DRAFT_KEY);if(raw)exact=JSON.parse(raw);if(exact?.scores?.length)exact=parseScore(exact);}
 } catch(e) {status(`Score could not load: ${e.message}`);}
-// A phrase URL is an intentional load. Plain navigation resumes this tab's draft.
 if(!state.params.has('p')) {
   try {
     const saved=sessionStorage.getItem(DRAFT_KEY);
     if(saved){state.params=new URLSearchParams(saved);state.specs=decodeSpecs(state.params.get('p'));}
-  } catch { /* Storage may be disabled; phrase URLs remain usable. */ }
+  } catch {}
 }
 let results=exact?(exact.results||[]):(state.params.has('p')?state.specs:[defaultSpec({key:'D',mode:'minor',species:1}),defaultSpec({key:'D',mode:'minor',species:2}),defaultSpec({key:'D',mode:'minor',species:3})]).map(s=>generate({tempo:80,...s}));
 let selected=Math.max(0,Math.min(results.length-1,Number(state.params.get('selected'))||0)), visuals=[], dragged=null;
@@ -38,8 +37,8 @@ function save() {
   if(exact&&results.length)url.searchParams.set('score',JSON.stringify(scoreFile(results,{name:$('title').value,composer:$('composer').value})));
   else url.searchParams.delete('score');
   history.replaceState(null,'',url);
-  try { sessionStorage.setItem(DRAFT_KEY,url.search); } catch { /* Keep editing through URL state. */ }
-  try { sessionStorage.setItem(EXACT_DRAFT_KEY,JSON.stringify({...scoreFile(results,{name:$('title').value,composer:$('composer').value}),selected})); } catch { /* Collection export is available. */ }
+  try { sessionStorage.setItem(DRAFT_KEY,url.search); } catch {}
+  try { sessionStorage.setItem(EXACT_DRAFT_KEY,JSON.stringify({...scoreFile(results,{name:$('title').value,composer:$('composer').value}),selected})); } catch {}
 }
 function select(i) { piano.stop(); selected=i; list(); editor(); document.querySelectorAll('.sheet-phrase').forEach((n,k)=>n.classList.toggle('selected',k===i)); save(); }
 function move(from,to) { if(to<0||to>=results.length)return; piano.stop(); const [r]=results.splice(from,1); results.splice(to,0,r); selected=to; render(); }
@@ -59,7 +58,6 @@ function update(change) {
 function changeTempo(tempo) {
   const r=results[selected];if(!r||r.spec.tempo===tempo)return;
   piano.stop();r.spec={...r.spec,tempo};$('tempo').value=tempo;
-  // The following phrase may need to gain or lose a repeated marking. Notes keep their seeds.
   for(const i of [selected,selected+1])if(results[i]){
     const score=$('sheet').children[i].querySelector('.score');
     visuals[i]=draw(score,[results[i]],results[i].spec.tempo,undefined,false,{previous:results[i-1]?.spec});
@@ -94,7 +92,6 @@ function render() {
 }
 $('add').onclick=()=>{piano.stop();results.push(generate(defaultSpec({...results[selected]?.spec,tempo:results.at(-1)?.spec.tempo||80,seed:randomSeed()})));selected=results.length-1;render();$('sheet').lastElementChild.scrollIntoView({block:'center',behavior:'smooth'});};
 $('reroll').onclick=()=>update({seed:randomSeed()});
-// While typing, apply only a finished tempo; leaving the field normalizes anything else.
 $('tempo').oninput=()=>{const value=Number($('tempo').value);if(value===normalizeTempo($('tempo').value))changeTempo(value);};
 $('tempo').onchange=()=>changeTempo(transportOptions().tempo);
 $('play').onclick=()=>piano.active?piano.stop():piano.play(results[selected]?[{result:results[selected],visual:visuals[selected],tempo:results[selected].spec.tempo}]:[],transportOptions());

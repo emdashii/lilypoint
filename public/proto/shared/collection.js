@@ -51,7 +51,6 @@ export function restore(score) {
     return notes;
   };
   const upper=parseVoice(score.upper),lower=parseVoice(score.lower),expectedKey=getKey(s.key,s.mode);
-  // Early schema-1 files omitted the signature; newer saves retain the exact metadata too.
   const keyInfo=score.keyInfo?clone(score.keyInfo):expectedKey;
   if(keyInfo.key!==expectedKey.key||keyInfo.mode!==s.mode||!['natural','is','es'].includes(keyInfo.type)||!Array.isArray(keyInfo.notes)||keyInfo.notes.length>7||keyInfo.notes.some(n=>typeof n!=='string'||!/^[a-g](?:(?:is){1,2}|(?:es){1,2})$/.test(n)))fail('Invalid stored key signature.');
   return {id:restoredId--,spec:clone(s),requestedSeed:score.requestedSeed,generatorVersion:score.generatorVersion,

@@ -194,7 +194,6 @@
 				</footer>
 			</div>
 
-			<!-- Import the compiled JavaScript modules -->
 			<script type="module">
 				import { Note } from './note.js';
 				import { Phrase } from './phrase.js';
@@ -203,7 +202,6 @@
 				import { generateExample, analyzeCounterpoint } from './helper-functions.js';
 				import { NoteType } from './types-and-globals.js';
 
-				// Make modules available globally for testing
 				window.musicModules = {
 					Note,
 					Phrase,
@@ -214,10 +212,8 @@
 					NoteType,
 				};
 
-				// Global variable to store generated LilyPond content
 				let generatedLilyPondContent = '';
 
-				// Handle form submission
 				document.getElementById('counterpointForm').addEventListener('submit', async e => {
 					e.preventDefault();
 
@@ -238,12 +234,10 @@
 						const title = document.getElementById('title').value;
 						const verboseLogging = document.getElementById('verboseLogging').checked;
 
-						// Store verbose setting globally for access by modules
 						window.verboseLogging = verboseLogging;
 
 						const exportToFile = new ExportToFile('generated-counterpoint', title, composer);
 
-						// Generate each phrase
 						for (let i = 1; i <= numPhrases; i++) {
 							const key = document.getElementById(`key${i}`).value;
 							const mode = document.getElementById(`mode${i}`).value;
@@ -256,7 +250,6 @@
 							phrase.writeThePhrase();
 							exportToFile.addPhrase(phrase.getPhrase());
 
-							// Display phrase info
 							const getSpeciesName = species => {
 								switch (species) {
 									case 1:
@@ -286,7 +279,6 @@
 						</div>`;
 						}
 
-						// Generate and display the LilyPond output
 						generatedLilyPondContent = await exportToFile.writeOutput();
 						lilypondContent.textContent = generatedLilyPondContent;
 						lilypondOutput.style.display = 'block';
@@ -298,15 +290,12 @@
 					}
 				});
 
-				// Handle number of phrases change
 				document.getElementById('numPhrases').addEventListener('change', e => {
 					const numPhrases = parseInt(e.target.value);
 					const container = document.getElementById('phraseInputs');
 
-					// Clear existing phrase inputs
 					container.innerHTML = '';
 
-					// Generate new phrase inputs
 					for (let i = 1; i <= numPhrases; i++) {
 						const phraseDiv = document.createElement('div');
 						phraseDiv.className = 'phrase-input';
@@ -371,12 +360,10 @@
 					}
 				});
 
-				// Utility button handlers
 				document.getElementById('testBtn1').addEventListener('click', async () => {
 					const output = document.getElementById('testOutput');
 					output.innerHTML = '<p>🎵 Generating counterpoint examples...</p>';
 					try {
-						// Redirect console.log to capture output
 						const originalLog = console.log;
 						let logOutput = '';
 						console.log = (...args) => {
@@ -413,12 +400,10 @@
 					}
 				});
 
-				// Copy button functionality
 				document.getElementById('copy-btn').addEventListener('click', async () => {
 					if (generatedLilyPondContent) {
 						try {
 							await navigator.clipboard.writeText(generatedLilyPondContent);
-							// Temporarily change button text to show success
 							const copyBtn = document.getElementById('copy-btn');
 							const originalText = copyBtn.textContent;
 							copyBtn.textContent = 'Copied!';
@@ -434,7 +419,6 @@
 					}
 				});
 
-				// Download button functionality
 				document.getElementById('download-btn').addEventListener('click', () => {
 					if (generatedLilyPondContent) {
 						const filename = document.getElementById('title').value || 'generated-counterpoint';
@@ -450,35 +434,27 @@
 					}
 				});
 
-				// View in LilyPond button functionality
 				document.getElementById('view-btn').addEventListener('click', () => {
 					if (generatedLilyPondContent) {
 						const lilypondViewer = document.getElementById('lilypond-viewer');
 						const iframe = document.getElementById('hacklily-iframe');
 
-						// Encode the LilyPond content for URL
 						const encodedContent = encodeURIComponent(generatedLilyPondContent);
 
-						// Set the iframe source to Hacklily with the content
 						iframe.src = `https://www.hacklily.org/?content=${encodedContent}`;
 
-						// Show the viewer section
 						lilypondViewer.style.display = 'block';
 
-						// Scroll to the viewer
 						lilypondViewer.scrollIntoView({ behavior: 'smooth' });
 					}
 				});
 
-				// Close viewer button functionality
 				document.getElementById('close-viewer-btn').addEventListener('click', () => {
 					const lilypondViewer = document.getElementById('lilypond-viewer');
 					const iframe = document.getElementById('hacklily-iframe');
 
-					// Hide the viewer
 					lilypondViewer.style.display = 'none';
 
-					// Clear the iframe source to stop loading
 					iframe.src = '';
 				});
 
@@ -492,9 +468,7 @@
 					generatedLilyPondContent = '';
 				});
 
-				// Theme management
 				function initializeTheme() {
-					// Check for saved theme preference or default to system preference
 					const savedTheme = localStorage.getItem('theme');
 					const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
 
@@ -505,11 +479,9 @@
 						theme = systemPrefersDark ? 'dark' : 'light';
 					}
 
-					// Set the appropriate radio button
 					document.getElementById(`theme-${theme}`).checked = true;
 				}
 
-				// Save theme preference when user changes it
 				document.getElementById('theme-light').addEventListener('change', () => {
 					if (document.getElementById('theme-light').checked) {
 						localStorage.setItem('theme', 'light');
@@ -522,10 +494,8 @@
 					}
 				});
 
-				// Initialize theme on page load
 				initializeTheme();
 
-				// Utilities section toggle functionality
 				function toggleUtilities() {
 					const content = document.getElementById('utilities-content');
 					const toggle = document.getElementById('utilities-toggle');
@@ -542,10 +512,9 @@
 					}
 				}
 
-				// Make both the header and toggle button clickable
 				document.getElementById('utilities-header').addEventListener('click', toggleUtilities);
 				document.getElementById('utilities-toggle').addEventListener('click', e => {
-					e.stopPropagation(); // Prevent double-trigger from header click
+					e.stopPropagation();
 					toggleUtilities();
 				});
 

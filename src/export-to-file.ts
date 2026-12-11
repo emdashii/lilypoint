@@ -30,13 +30,11 @@ export class ExportToFile {
 	async setFileName(fileName: string): Promise<void> {
 		fileName = this.verifyEnding(fileName);
 
-		// Skip file existence check in browser environment
 		if (typeof window !== 'undefined') {
 			this.fileName = fileName;
 			return;
 		}
 
-		// In Bun/Node.js environment, check for file existence
 		if (typeof window === 'undefined') {
 			const rl = await import('node:readline');
 			while (await this.exists(fileName)) {
@@ -74,10 +72,8 @@ export class ExportToFile {
 		try {
 			let output = "";
 
-			// Declare the LilyPond release this output targets
 			output += `\\version "${LILYPOND_VERSION}"\n\n`;
 
-			// Output general header information
 			output += "\\header {\n";
 			output += `title = "${this.title}"\n`;
 			output += `composer = "${this.composer}"\n`;
@@ -87,45 +83,38 @@ export class ExportToFile {
 			output += "\tsystem-system-spacing.basic-distance = #16\n";
 			output += "}\n\n\n";
 
-			// Loop through phrases to be printed
 			let numPhrases = 0;
 			for (const phrase of this.phrases) {
 				output += this.writePhrase(phrase, ++numPhrases);
 			}
 
-			// Output final info for file
 			output += "\\score {\n";
 			output += "\t<<\n";
 			output += '\t\t\\new Staff {\n';
 			output += '\t\t\t\\new Voice = "upper" {\n';
 
-			// Write the phrase names to be printed
 			for (let i = 1; i <= numPhrases; i++) {
 				const phraseNumberWord = this.numberToWord(i);
 				output += `\t\t\t\t\\topPhrase${phraseNumberWord}\n`;
 			}
-			output += "\t\t\t}\n"; // End top voice info
-			output += "\t\t}\n"; // End staff
+			output += "\t\t\t}\n";
+			output += "\t\t}\n";
 
-			// Write lower voice info
 			output += '\t\t\\new Staff {\n';
 			output += '\t\t\t\\new Voice = "lower" {\n';
 
-			// Write the phrase names to be printed
 			for (let i = 1; i <= numPhrases; i++) {
 				const phraseNumberWord = this.numberToWord(i);
 				output += `\t\t\t\t\\bottomPhrase${phraseNumberWord}\n`;
 			}
-			output += "\t\t\t}\n"; // End bottom voice info
-			output += "\t\t}\n"; // End staff
+			output += "\t\t\t}\n";
+			output += "\t\t}\n";
 
-			// Final closing for file
 			output += "\t>>\n";
 			output += "\t\\layout{}\n";
 			output += "\t\\midi{}\n";
 			output += "}\n";
 
-			// In browser environment, return the output; in Bun/Node.js, write to file
 			if (typeof window !== 'undefined') {
 				console.log("Generated LilyPond Output created successfully!");
 				return output;
@@ -146,29 +135,23 @@ export class ExportToFile {
 		const topPhraseName = `topPhrase${phraseNumberWord}`;
 		const bottomPhraseName = `bottomPhrase${phraseNumberWord}`;
 
-		// write comment with phrase info
 		output += `% Phrase ${phraseNumber}\n`;
 		output += `${topPhraseName} = { \\clef "treble" \\key ${phrase.getKeyString()} \\${phrase.getKey().mode} \\time ${phrase.getTimeSig()}\n`;
 
-		// Time to print out the notes for the top voice of this phrase
 		output += this.writeVoice(phrase.getUpperVoice(), phrase);
 
-		// End top voice of this phrase
 		output += '\\bar "||" }\n';
 
 		output += `${bottomPhraseName} = { \\clef "treble" \\key ${phrase.getKeyString()} \\${phrase.getKey().mode} \\time ${phrase.getTimeSig()}\n`;
 
-		// Time to print out the notes for the bottom voice of this phrase
 		output += this.writeVoice(phrase.getLowerVoice(), phrase);
 
-		// End bottom voice of this phrase
 		output += "}\n";
 
 		return output;
 	}
 
 	private async exists(fileName: string): Promise<boolean> {
-		// In browser environment, files don't exist in the traditional sense
 		if (typeof window !== 'undefined') {
 			return false;
 		}
@@ -183,7 +166,6 @@ export class ExportToFile {
 	}
 
 	private verifyEnding(fileName: string): string {
-		// Put ending of .txt on the end of the filename if it doesn't have that ending already
 		if (fileName.length < 4) {
 			return fileName + ".txt";
 		}
@@ -237,7 +219,6 @@ export class ExportToFile {
 		if (num >= 1 && num <= 20) {
 			return words[num];
 		} else {
-			// For numbers beyond 20, fall back to the number itself with a prefix
 			return `Phrase${num}`;
 		}
 	}

@@ -136,8 +136,6 @@ test('independent validation rejects solver drift before publishing a phrase', (
 });
 
 test('the publishing gate applies student rules that the historical profile does not', () => {
-	// Respell the opening note one letter lower (C as B-sharp, G as F-double-sharp):
-	// the sound is unchanged, so only the student spelling rule can reject it.
 	const respell = (notes: Note[]) => {
 		const first = notes[0], letter = spellPitch(first.getNote(), getKey('C')).letter;
 		first.setSpelling(spellPitch(first.getNote(), getKey('C'), 'cdefgab'[('cdefgab'.indexOf(letter) + 6) % 7]));
