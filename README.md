@@ -96,6 +96,8 @@ make -C "Music Project"
 bash test/compare-outputs.sh [SEED]
 ```
 
+To check that the C++ prompts reject answers the program can't use, run `bash test/cpp-input.sh`. Like the comparison, it is not part of `test:all`, because it needs g++ and make.
+
 You can also run each implementation individually in non-interactive mode:
 
 ```bash
@@ -126,6 +128,7 @@ bun run src/compare-runner.ts --seed 12345 --key C --species -2 --measures 4 --b
 -   `dist/` - Build output directory
 -   `Music Project/` - Legacy C++ implementation (build with `make`)
 -   `test/compare-outputs.sh` - Cross-implementation comparison test harness
+-   `test/cpp-input.sh` - C++ prompt and time-signature checks
 -   `docs/adr/` - Architecture decision records
 
 ### Colors

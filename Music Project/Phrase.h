@@ -25,5 +25,6 @@ private:
 	string timeSignature;
 
 	string verifyKey(string key);
+	string verifyTimeSignature(string timeSignature);
 
 };

@@ -1,10 +1,11 @@
 #pragma once
+#include <functional>
 #include <string>
 using namespace std;
 
 
-void getInput(const string &prompt, int &variable);
-void getInput(const string &prompt, string &variable);
+void getInput(const string &prompt, int &variable, const function<bool(int)> &isValid);
+void getInput(const string &prompt, string &variable, const function<bool(const string &)> &isValid = [](const string &) { return true; });
 
 void GenerateNoteEnum();
 void GenerateNoteVector();

@@ -1,9 +1,10 @@
 #include "Phrase.h"
+#include <regex>
 
 Phrase::Phrase(vector<Note*> upperVoice, vector<Note*> lowerVoice, string key, string timeSignature) : upperVoice(upperVoice), lowerVoice(lowerVoice) {
 	this->key = verifyKey(key);
 
-	this->timeSignature = timeSignature;
+	this->timeSignature = verifyTimeSignature(timeSignature);
 }
 
 void Phrase::setKey(string key) {
@@ -11,7 +12,7 @@ void Phrase::setKey(string key) {
 }
 
 void Phrase::setTimeSignature(string timeSignature) {
-	this->timeSignature = timeSignature;
+	this->timeSignature = verifyTimeSignature(timeSignature);
 }
 
 string Phrase::verifyKey(string key) {
@@ -30,4 +31,11 @@ string Phrase::verifyKey(string key) {
 	if (key.substr(1, 2) == "es" || key.substr(1, 2) == "is") return key;
 
 	throw runtime_error("Invalid key passed to phrase class!");
+}
+
+string Phrase::verifyTimeSignature(string timeSignature) {
+	static const regex beatsOverPowerOfTwo("[1-9][0-9]*/(1|2|4|8|16|32|64)");
+	if (!regex_match(timeSignature, beatsOverPowerOfTwo)) throw runtime_error("Invalid time signature passed to phrase class!");
+
+	return timeSignature;
 }

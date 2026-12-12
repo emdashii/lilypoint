@@ -1,35 +1,24 @@
 #include <iostream>
-#include <limits>
+#include <sstream>
 #include "HelperFunctions.h"
 #include "ExportToFile.h"
 #include "WritePhrase.h"
 
-void getInput(const string& prompt, int& variable) {
-	bool error = false;
-	do {
-		error = false;
-		cout << prompt;
-		if (!(cin >> variable)) {
-			error = true;
-			cout << "Invalid input! Please try again." << endl;
-			cin.clear();
-		}
-		cin.ignore(numeric_limits<streamsize>::max(), '\n');
-	} while (error);
+void getInput(const string& prompt, int& variable, const function<bool(int)>& isValid) {
+	string line;
+	getInput(prompt, line, [&](const string& text) {
+		istringstream answer(text);
+		return answer >> variable && (answer >> ws).eof() && isValid(variable);
+	});
 }
 
-void getInput(const string& prompt, string& variable) {
-	bool error = false;
-	do {
-		error = false;
+void getInput(const string& prompt, string& variable, const function<bool(const string&)>& isValid) {
+	while (true) {
 		cout << prompt;
-		getline(cin, variable);
-		if (!cin) {
-			error = true;
-			cout << "Invalid input! Please try again." << endl;
-			cin.clear();
-		}
-	} while (error);
+		if (!getline(cin, variable)) throw runtime_error("Input ended before every question was answered!");
+		if (isValid(variable)) return;
+		cout << "Invalid input! Please try again." << endl;
+	}
 }
 
 void GenerateNoteEnum() {
