@@ -2,7 +2,7 @@ CXX = g++
 CXXFLAGS = -std=c++17 -Wall -O2
 TARGET = counterpoint
 
-SRCS = Main.cpp WritePhrase.cpp SpeciesOne.cpp SpeciesTwo.cpp Species.cpp \
+SRCS = Main.cpp WritePhrase.cpp SpeciesOne.cpp Species.cpp \
        GenerateLowerVoice.cpp ExportToFile.cpp Note.cpp Phrase.cpp \
        HelperFunctions.cpp TypesAndGlobals.cpp xorshift32.cpp
 
@@ -13,7 +13,7 @@ all: $(TARGET)
 $(TARGET): $(OBJS)
 	$(CXX) $(CXXFLAGS) -o $@ $^
 
-%.o: %.cpp
+%.o: %.cpp $(wildcard *.h) Makefile
 	$(CXX) $(CXXFLAGS) -c -o $@ $<
 
 clean:

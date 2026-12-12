@@ -1,8 +1,6 @@
 #include <iostream>
 #include <sstream>
 #include "HelperFunctions.h"
-#include "ExportToFile.h"
-#include "WritePhrase.h"
 
 void getInput(const string& prompt, int& variable, const function<bool(int)>& isValid) {
 	string line;
@@ -126,78 +124,4 @@ string getSuffix(int keyLabelNumber) {
 		default:
 			throw runtime_error("Error could not get proper suffix when converting NoteType to output for lily pond!");
 	}
-}
-
-void tests1() {
-	Note note1(Note_C4, 4);
-	Note note2(Note_C4, 2);
-	Note note3(Note_D4, 4);
-	Note note4(Note_D4, 2);
-
-	const vector<Note*> upperPhrase1 = {&note1, &note2};
-	const vector<Note*> lowerPhrase1 = {&note3, &note4};
-	const vector<Note*> upperPhrase2 = {&note2, &note1};
-	const vector<Note*> lowerPhrase2 = {&note4, &note3};
-
-	Phrase phrase1(upperPhrase1, lowerPhrase1);
-	Phrase phrase2(upperPhrase2, lowerPhrase2);
-
-	ExportToFile exportTest("lilyPondOutput1", "noice title", "caleb is a great composer");
-	exportTest.addPhrase(phrase1);
-	exportTest.addPhrase(phrase2);
-	exportTest.WriteOutput();
-}
-
-void tests2() {
-	WritePhrase phrase1("C", 3);
-	phrase1.writeThePhrase();
-	phrase1.printPhraseI();
-	phrase1.calculateInterval();
-	cout << endl;
-	phrase1.printPhraseN();
-	cout << endl;
-
-	WritePhrase phrase2("D", 3);
-	phrase2.setSpeciesType(0);
-	phrase2.writeThePhrase();
-	phrase2.printPhraseI();
-	phrase2.calculateInterval();
-	cout << endl;
-	phrase2.printPhraseN();
-
-	WritePhrase phrase3("Bb", 3);
-	phrase3.writeThePhrase();
-	phrase3.printPhraseI();
-	phrase3.calculateInterval();
-	cout << endl;
-	phrase3.printPhraseN();
-	cout << endl;
-
-	WritePhrase phrase4("F", 4);
-	phrase4.setSpeciesType(0);
-	phrase4.writeThePhrase();
-	phrase4.printPhraseI();
-	phrase4.calculateInterval();
-	cout << endl;
-	phrase4.printPhraseN();
-
-	WritePhrase phrase5("C", 4);
-	phrase4.setSpeciesType(2);
-	phrase4.writeThePhrase();
-	phrase4.printPhraseI();
-	cout << endl;
-	phrase4.printPhraseN();
-
-	Phrase phrase11(phrase1.getPhrase().getUpperVoice(), phrase1.getPhrase().getLowerVoice(), phrase1.getKey(), phrase1.getTimeSignature());
-	Phrase phrase22(phrase2.getPhrase().getUpperVoice(), phrase2.getPhrase().getLowerVoice(), phrase2.getKey(), phrase2.getTimeSignature());
-	Phrase phrase33(phrase3.getPhrase().getUpperVoice(), phrase3.getPhrase().getLowerVoice(), phrase3.getKey(), phrase3.getTimeSignature());
-	Phrase phrase44(phrase4.getPhrase().getUpperVoice(), phrase4.getPhrase().getLowerVoice(), phrase4.getKey(), phrase4.getTimeSignature());
-	Phrase phrase55(phrase5.getPhrase().getUpperVoice(), phrase5.getPhrase().getLowerVoice(), phrase5.getKey(), phrase5.getTimeSignature());
-	
-	ExportToFile exportTest("lilyPondOutput1.9", "SpeciesTwo test part 1", "TheProgram (duh)");
-	exportTest.addPhrase(phrase11);
-	exportTest.addPhrase(phrase22);
-	exportTest.addPhrase(phrase33);
-	exportTest.addPhrase(phrase44);
-	exportTest.WriteOutput();
 }

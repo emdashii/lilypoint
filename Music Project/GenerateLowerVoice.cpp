@@ -1,7 +1,6 @@
 #include "GenerateLowerVoice.h"
 #include "xorshift32.h"
 #include <vector>
-#include <iostream>
 
 GenerateLowerVoice::GenerateLowerVoice(int length) {
 	this->length = length;
@@ -60,12 +59,4 @@ int GenerateLowerVoice::pickRandomInterval() {
 	default:
 		return 2;
 	}
-}
-
-void GenerateLowerVoice::printLowerVoice() {
-	cout << "Lower voice: ";
-	for (auto note : lowerVoice) {
-		cout << note << "\t";
-	}
-	cout << endl;
 }

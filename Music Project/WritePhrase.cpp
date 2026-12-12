@@ -1,15 +1,9 @@
 #include "WritePhrase.h"
-#include "SpeciesTwo.h"
 #include "SpeciesOne.h"
 #include "xorshift32.h"
 #include <iostream>
 #include "GenerateLowerVoice.h"
 #include <string>
-
-WritePhrase::WritePhrase(string key, int phraseLength) {
-	this->key = key;
-	this->phraseLength = phraseLength;
-}
 
 WritePhrase::WritePhrase(string key, int phraseLength, int speciesType, int beatsPerMeasure) {
 	this->key = key;
@@ -49,51 +43,6 @@ void WritePhrase::writeThePhrase() {
 		}
 		writeLowerVoice();
 		writeUpperVoiceOne();
-	}
-}
-
-void WritePhrase::printPhraseI() {
-	cout << "Phrase in ints: " << endl;
-	cout << "Top   : ";
-	for (auto i : upperVoiceI) {
-		cout << i << "\t";
-	}
-	cout << endl << "Bottom: ";
-	for (auto i : lowerVoiceI) {
-		cout << i << "\t";
-	}
-	cout << endl;
-}
-
-void WritePhrase::printPhraseN() {
-	cout << "Phrase in Notes: " << endl;
-	cout << "Top   : ";
-	cout << Note_C4 << " | ";
-	for (Note* i : phraseN.getUpperVoice()) {
-		NoteType type = i->getNote();
-		cout << type << " ";
-	}
-	cout << endl << "Bottom: ";
-	for (Note* i : phraseN.getLowerVoice()) {
-		cout << i->getNote() << " ";
-	}
-	cout << endl;
-}
-
-void WritePhrase::calculateInterval() {
-	vector<int> intervals;
-	for (int i = 0; i < lowerVoiceI.size(); i++) {
-		intervals.push_back(upperVoiceI.at(i) - lowerVoiceI.at(i) + 1);
-	}
-	cout << "dist  : ";
-	for (auto i : intervals) {
-		cout << i << "\t";
-	}
-	cout << endl;
-	string s = "";
-	for (auto i : intervals) {
-		s = to_string(i);
-		intervalStrings.push_back(s);
 	}
 }
 
@@ -271,9 +220,6 @@ void WritePhrase::writeUpperVoiceOne() {
 		one.setNoteBefore(upperVoiceI.at(i - 1));
 		one.setNoteBelow(lowerVoiceI.at(i));
 		one.setNoteBeforeAndBelow(lowerVoiceI.at(i - 1));
-		if (i >= 2) {
-			one.setNoteTwoBefore(upperVoiceI.at(i - 2));
-		}
 		int nextNote = one.chooseNextNote();
 		upperVoiceI.push_back(nextNote);
 	}
@@ -303,12 +249,4 @@ void WritePhrase::writeUpperVoiceTwo() {
 	}
 	phraseN.addNoteToUpperVoice(convertIntToNoteTwo(upperVoiceI.at(upperVoiceI.size() - 4)));
 	phraseN.addNoteToUpperVoice(convertIntToNoteTwo(upperVoiceI.at(upperVoiceI.size() - 3)));
-}
-void WritePhrase::writeLowerVoiceTwo() {
-	SpeciesOne imitativeLower;
-	imitativeLower.writeImitativeTwoVoices(phraseLength * beatsPerMeasure / 2 );
-	lowerVoiceI = imitativeLower.getImitativeLower();
-	for (auto i : lowerVoiceI) {
-		phraseN.addNoteToLowerVoice(convertIntToNoteTwo(i));
-	}
 }
