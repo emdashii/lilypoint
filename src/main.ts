@@ -1,6 +1,8 @@
-import { ExportToFile } from './export-to-file.js';
+import { writeFile } from 'node:fs/promises';
+import { renderLilyPond } from './export-to-file.js';
+import { Phrase } from './phrase.js';
 import { WritePhrase } from './write-phrase.js';
-import { getNumberInput, getStringInput, generateExample, analyzeCounterpoint } from './helper-functions.js';
+import { getNumberInput, getStringInput, chooseOutputPath } from './helper-functions.js';
 
 async function main(): Promise<void> {
 	WritePhrase.setSeed(Date.now());
@@ -20,7 +22,7 @@ async function main(): Promise<void> {
 	let authorInfoDesired: string;
 	let titleDesired: string;
 
-	const myFileExport = new ExportToFile();
+	const phrases: Phrase[] = [];
 
 	try {
 		numPhrasesDesired = await getNumberInput("Enter the number of phrases you want: ");
@@ -36,17 +38,16 @@ async function main(): Promise<void> {
 
 			const phrase = new WritePhrase(keyDesired, lengthDesired, speciesTypeDesired, timeSignatureDesired);
 			phrase.writeThePhrase();
-			myFileExport.addPhrase(phrase.getPhrase());
+			phrases.push(phrase.getPhrase());
 		}
 		
 		fileNameDesired = await getStringInput("Enter your desired output filename: ");
 		authorInfoDesired = await getStringInput("Enter the composer of this piece: ");
 		titleDesired = await getStringInput("Enter the title for this piece: ");
 
-		await myFileExport.setFileName(fileNameDesired);
-		myFileExport.setComposer(authorInfoDesired);
-		myFileExport.setTitle(titleDesired);
-		await myFileExport.writeOutput();
+		const path = await chooseOutputPath(fileNameDesired);
+		await writeFile(path, renderLilyPond(phrases, { title: titleDesired, composer: authorInfoDesired }));
+		console.log("Final output file successfully created!");
 	} catch (error) {
 		if (error instanceof Error) {
 			console.log(error.message);

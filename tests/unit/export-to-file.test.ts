@@ -1,94 +1,32 @@
-import { mkdir, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { describe, test, expect, beforeAll, afterEach } from 'bun:test';
-import { ExportToFile, LILYPOND_VERSION } from '../../src/export-to-file.js';
+import { describe, test, expect } from 'bun:test';
+import { renderLilyPond, LILYPOND_VERSION } from '../../src/export-to-file.js';
 import { Phrase } from '../../src/phrase.js';
 import { Note } from '../../src/note.js';
 import { NoteType } from '../../src/types-and-globals.js';
 import { getKey } from '../../src/key.js';
-import { unlink } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
 
-describe('ExportToFile', () => {
-	beforeAll(async () => {
-		await mkdir('tests/temp', { recursive: true });
-	});
+const render = (...phrases: Phrase[]) => renderLilyPond(phrases, { title: 'Title', composer: 'Composer' });
 
-	const testFiles: string[] = [];
-
-	afterEach(async () => {
-		for (const file of testFiles) {
-			try {
-				if (existsSync(file)) {
-					await unlink(file);
-				}
-			} catch (e) {
-			}
-		}
-		testFiles.length = 0;
-	});
-
-	test.each(['score', 'score.txt'])('writes %s with exactly one .txt suffix and complete contents', async name => {
-		const directory = await mkdtemp(join(tmpdir(), 'lilypoint-export-'));
-		try {
-			const exporter = new ExportToFile();
-			await exporter.setFileName(join(directory, name));
-			exporter.addPhrase(createTestPhrase());
-			const output = await exporter.writeOutput();
-			expect(await readdir(directory)).toEqual(['score.txt']);
-			expect(await readFile(join(directory, 'score.txt'), 'utf8')).toBe(output);
-			expect(output).toContain("c''4 d''4 e''4");
-		} finally {
-			await rm(directory, { recursive: true, force: true });
-		}
-	});
-
-	describe('writeOutput', () => {
-		test('should generate LilyPond output string', async () => {
-			const filename = './tests/temp/test-output-1';
-			testFiles.push(filename + '.txt');
-			const exporter = new ExportToFile();
-			await exporter.setFileName(filename);
-			exporter.setTitle('Test Title');
-			exporter.setComposer('Test Composer');
+describe('renderLilyPond', () => {
+	describe('score', () => {
+		test('should write the notes in order', () => {
 			const phrase = createTestPhrase();
-			exporter.addPhrase(phrase);
+			const output = render(phrase);
 
-			const output = await exporter.writeOutput();
-
-			expect(output).toBeDefined();
-			expect(typeof output).toBe('string');
-			expect(output.length).toBeGreaterThan(0);
+			expect(output).toContain("c''4 d''4 e''4");
 		});
 
-		test('should start with a version statement', async () => {
-			const filename = './tests/temp/test-output-version';
-			testFiles.push(filename + '.txt');
-			const exporter = new ExportToFile();
-			await exporter.setFileName(filename);
-			exporter.setTitle('Title');
-			exporter.setComposer('Composer');
+		test('should start with a version statement', () => {
 			const phrase = createTestPhrase();
-			exporter.addPhrase(phrase);
-
-			const output = await exporter.writeOutput();
+			const output = render(phrase);
 
 			expect(output.startsWith(`\\version "${LILYPOND_VERSION}"\n`)).toBe(true);
 			expect(LILYPOND_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
 		});
 
-		test('should include header information', async () => {
-			const filename = './tests/temp/test-output-2';
-			testFiles.push(filename + '.txt');
-			const exporter = new ExportToFile();
-			await exporter.setFileName(filename);
-			exporter.setTitle('My Test Title');
-			exporter.setComposer('My Composer');
+		test('should include header information', () => {
 			const phrase = createTestPhrase();
-			exporter.addPhrase(phrase);
-
-			const output = await exporter.writeOutput();
+			const output = renderLilyPond([phrase], { title: 'My Test Title', composer: 'My Composer' });
 
 			expect(output).toContain('\\header');
 			expect(output).toContain('title = "My Test Title"');
@@ -96,83 +34,43 @@ describe('ExportToFile', () => {
 			expect(output).toContain('tagline');
 		});
 
-		test('should include paper settings', async () => {
-			const filename = './tests/temp/test-output-3';
-			testFiles.push(filename + '.txt');
-			const exporter = new ExportToFile();
-			await exporter.setFileName(filename);
-			exporter.setTitle('Title');
-			exporter.setComposer('Composer');
+		test('should include paper settings', () => {
 			const phrase = createTestPhrase();
-			exporter.addPhrase(phrase);
-
-			const output = await exporter.writeOutput();
+			const output = render(phrase);
 
 			expect(output).toContain('\\paper');
 			expect(output).toContain('system-system-spacing');
 		});
 
-		test('should include score structure', async () => {
-			const filename = './tests/temp/test-output-4';
-			testFiles.push(filename + '.txt');
-			const exporter = new ExportToFile();
-			await exporter.setFileName(filename);
-			exporter.setTitle('Title');
-			exporter.setComposer('Composer');
+		test('should include score structure', () => {
 			const phrase = createTestPhrase();
-			exporter.addPhrase(phrase);
-
-			const output = await exporter.writeOutput();
+			const output = render(phrase);
 
 			expect(output).toContain('\\score');
 			expect(output).toContain('\\layout');
 			expect(output).toContain('\\midi');
 		});
 
-		test('should include phrase definitions', async () => {
-			const filename = './tests/temp/test-output-5';
-			testFiles.push(filename + '.txt');
-			const exporter = new ExportToFile();
-			await exporter.setFileName(filename);
-			exporter.setTitle('Title');
-			exporter.setComposer('Composer');
+		test('should include phrase definitions', () => {
 			const phrase = createTestPhrase();
-			exporter.addPhrase(phrase);
-
-			const output = await exporter.writeOutput();
+			const output = render(phrase);
 
 			expect(output).toContain('topPhraseOne');
 			expect(output).toContain('bottomPhraseOne');
 		});
 
-		test('should include staff and voice structure', async () => {
-			const filename = './tests/temp/test-output-6';
-			testFiles.push(filename + '.txt');
-			const exporter = new ExportToFile();
-			await exporter.setFileName(filename);
-			exporter.setTitle('Title');
-			exporter.setComposer('Composer');
+		test('should include staff and voice structure', () => {
 			const phrase = createTestPhrase();
-			exporter.addPhrase(phrase);
-
-			const output = await exporter.writeOutput();
+			const output = render(phrase);
 
 			expect(output).toContain('\\new Staff');
 			expect(output).toContain('\\new Voice = "upper"');
 			expect(output).toContain('\\new Voice = "lower"');
 		});
 
-		test('should include clef, key, and time signature', async () => {
-			const filename = './tests/temp/test-output-7';
-			testFiles.push(filename + '.txt');
-			const exporter = new ExportToFile();
-			await exporter.setFileName(filename);
-			exporter.setTitle('Title');
-			exporter.setComposer('Composer');
+		test('should include clef, key, and time signature', () => {
 			const phrase = createTestPhrase();
-			exporter.addPhrase(phrase);
-
-			const output = await exporter.writeOutput();
+			const output = render(phrase);
 
 			expect(output).toContain('\\clef "treble"');
 			expect(output).toContain('\\key');
@@ -180,20 +78,11 @@ describe('ExportToFile', () => {
 		});
 
 
-		test('should handle multiple phrases', async () => {
-			const filename = './tests/temp/test-output-9';
-			testFiles.push(filename + '.txt');
-			const exporter = new ExportToFile();
-			await exporter.setFileName(filename);
-			exporter.setTitle('Title');
-			exporter.setComposer('Composer');
+		test('should handle multiple phrases', () => {
 			const phrase1 = createTestPhrase();
 			const phrase2 = createTestPhrase();
 
-			exporter.addPhrase(phrase1);
-			exporter.addPhrase(phrase2);
-
-			const output = await exporter.writeOutput();
+			const output = render(phrase1, phrase2);
 
 			expect(output).toContain('topPhraseOne');
 			expect(output).toContain('bottomPhraseOne');
@@ -201,13 +90,7 @@ describe('ExportToFile', () => {
 			expect(output).toContain('bottomPhraseTwo');
 		});
 
-		test('should use sharp notation for sharp keys', async () => {
-			const filename = './tests/temp/test-output-10';
-			testFiles.push(filename + '.txt');
-			const exporter = new ExportToFile();
-			await exporter.setFileName(filename);
-			exporter.setTitle('Title');
-			exporter.setComposer('Composer');
+		test('should use sharp notation for sharp keys', () => {
 			const phrase = new Phrase();
 			const keyInfo = getKey('G', 'major');
 
@@ -215,20 +98,12 @@ describe('ExportToFile', () => {
 			phrase.addNoteToUpperVoice(new Note(NoteType.Note_F4_sharp, 4));
 			phrase.addNoteToLowerVoice(new Note(NoteType.Note_F4_sharp, 4));
 
-			exporter.addPhrase(phrase);
-
-			const output = await exporter.writeOutput();
+			const output = render(phrase);
 
 			expect(output).toContain('fis');
 		});
 
-		test('should use flat notation for flat keys', async () => {
-			const filename = './tests/temp/test-output-11';
-			testFiles.push(filename + '.txt');
-			const exporter = new ExportToFile();
-			await exporter.setFileName(filename);
-			exporter.setTitle('Title');
-			exporter.setComposer('Composer');
+		test('should use flat notation for flat keys', () => {
 			const phrase = new Phrase();
 			const keyInfo = getKey('F', 'major');
 
@@ -236,42 +111,24 @@ describe('ExportToFile', () => {
 			phrase.addNoteToUpperVoice(new Note(NoteType.Note_B4_flat, 4));
 			phrase.addNoteToLowerVoice(new Note(NoteType.Note_B4_flat, 4));
 
-			exporter.addPhrase(phrase);
-
-			const output = await exporter.writeOutput();
+			const output = render(phrase);
 
 			expect(output).toContain('bes');
 		});
 
-		test('should handle different time signatures', async () => {
-			const filename = './tests/temp/test-output-12';
-			testFiles.push(filename + '.txt');
-			const exporter = new ExportToFile();
-			await exporter.setFileName(filename);
-			exporter.setTitle('Title');
-			exporter.setComposer('Composer');
+		test('should handle different time signatures', () => {
 			const phrase = createTestPhrase();
 			phrase.setTimeSignature('3/4');
 
-			exporter.addPhrase(phrase);
-
-			const output = await exporter.writeOutput();
+			const output = render(phrase);
 
 			expect(output).toContain('\\time 3/4');
 		});
 
-		test('should handle empty phrase', async () => {
-			const filename = './tests/temp/test-output-13';
-			testFiles.push(filename + '.txt');
-			const exporter = new ExportToFile();
-			await exporter.setFileName(filename);
-			exporter.setTitle('Title');
-			exporter.setComposer('Composer');
+		test('should handle empty phrase', () => {
 			const phrase = new Phrase();
 
-			exporter.addPhrase(phrase);
-
-			const output = await exporter.writeOutput();
+			const output = render(phrase);
 
 			expect(output).toBeDefined();
 			expect(output).toContain('topPhraseOne');
@@ -280,52 +137,30 @@ describe('ExportToFile', () => {
 	});
 
 	describe('note conversion', () => {
-		test('should convert middle C correctly', async () => {
-			const filename = './tests/temp/test-output-14';
-			testFiles.push(filename + '.txt');
-			const exporter = new ExportToFile();
-			await exporter.setFileName(filename);
-			exporter.setTitle('Title');
-			exporter.setComposer('Composer');
+		test('should convert middle C correctly', () => {
 			const phrase = new Phrase();
 
 			phrase.addNoteToUpperVoice(new Note(NoteType.Note_C4, 4));
 			phrase.addNoteToLowerVoice(new Note(NoteType.Note_C4, 4));
 
-			exporter.addPhrase(phrase);
-
-			const output = await exporter.writeOutput();
+			const output = render(phrase);
 
 			expect(output).toContain("c'4");
 		});
 
-		test('should convert different octaves correctly', async () => {
-			const filename = './tests/temp/test-output-15';
-			testFiles.push(filename + '.txt');
-			const exporter = new ExportToFile();
-			await exporter.setFileName(filename);
-			exporter.setTitle('Title');
-			exporter.setComposer('Composer');
+		test('should convert different octaves correctly', () => {
 			const phrase = new Phrase();
 
 			phrase.addNoteToUpperVoice(new Note(NoteType.Note_C3, 4));
 			phrase.addNoteToLowerVoice(new Note(NoteType.Note_C5, 4));
 
-			exporter.addPhrase(phrase);
-
-			const output = await exporter.writeOutput();
+			const output = render(phrase);
 
 			expect(output).toContain('c4');
 			expect(output).toContain("c''4");
 		});
 
-		test('should convert different note lengths', async () => {
-			const filename = './tests/temp/test-output-16';
-			testFiles.push(filename + '.txt');
-			const exporter = new ExportToFile();
-			await exporter.setFileName(filename);
-			exporter.setTitle('Title');
-			exporter.setComposer('Composer');
+		test('should convert different note lengths', () => {
 			const phrase = new Phrase();
 
 			phrase.addNoteToUpperVoice(new Note(NoteType.Note_C4, 1));
@@ -338,9 +173,7 @@ describe('ExportToFile', () => {
 			phrase.addNoteToLowerVoice(new Note(NoteType.Note_E4, 4));
 			phrase.addNoteToLowerVoice(new Note(NoteType.Note_F4, 8));
 
-			exporter.addPhrase(phrase);
-
-			const output = await exporter.writeOutput();
+			const output = render(phrase);
 
 			expect(output).toContain("c'1");
 			expect(output).toContain("d'2");
@@ -350,13 +183,7 @@ describe('ExportToFile', () => {
 	});
 
 	describe('tie output', () => {
-		test('should append ~ to tied notes in LilyPond output', async () => {
-			const filename = './tests/temp/test-output-tie-1';
-			testFiles.push(filename + '.txt');
-			const exporter = new ExportToFile();
-			await exporter.setFileName(filename);
-			exporter.setTitle('Title');
-			exporter.setComposer('Composer');
+		test('should append ~ to tied notes in LilyPond output', () => {
 			const phrase = new Phrase();
 
 			const tiedNote = new Note(NoteType.Note_C4, 4);
@@ -368,20 +195,12 @@ describe('ExportToFile', () => {
 			phrase.addNoteToLowerVoice(new Note(NoteType.Note_C4, 4));
 			phrase.addNoteToLowerVoice(new Note(NoteType.Note_C4, 4));
 
-			exporter.addPhrase(phrase);
-
-			const output = await exporter.writeOutput();
+			const output = render(phrase);
 
 			expect(output).toContain("c'4~");
 		});
 
-		test('should not append ~ to non-tied notes', async () => {
-			const filename = './tests/temp/test-output-tie-2';
-			testFiles.push(filename + '.txt');
-			const exporter = new ExportToFile();
-			await exporter.setFileName(filename);
-			exporter.setTitle('Title');
-			exporter.setComposer('Composer');
+		test('should not append ~ to non-tied notes', () => {
 			const phrase = new Phrase();
 
 			const note1 = new Note(NoteType.Note_C4, 4);
@@ -392,20 +211,12 @@ describe('ExportToFile', () => {
 			phrase.addNoteToLowerVoice(new Note(NoteType.Note_C4, 4));
 			phrase.addNoteToLowerVoice(new Note(NoteType.Note_D4, 4));
 
-			exporter.addPhrase(phrase);
-
-			const output = await exporter.writeOutput();
+			const output = render(phrase);
 
 			expect(output).not.toContain('~');
 		});
 
-		test('should handle mixed tied and non-tied notes', async () => {
-			const filename = './tests/temp/test-output-tie-3';
-			testFiles.push(filename + '.txt');
-			const exporter = new ExportToFile();
-			await exporter.setFileName(filename);
-			exporter.setTitle('Title');
-			exporter.setComposer('Composer');
+		test('should handle mixed tied and non-tied notes', () => {
 			const phrase = new Phrase();
 
 			const note1 = new Note(NoteType.Note_G4, 8);
@@ -419,22 +230,14 @@ describe('ExportToFile', () => {
 			phrase.addNoteToLowerVoice(new Note(NoteType.Note_C4, 4));
 			phrase.addNoteToLowerVoice(new Note(NoteType.Note_C4, 8));
 
-			exporter.addPhrase(phrase);
-
-			const output = await exporter.writeOutput();
+			const output = render(phrase);
 
 			expect(output).toContain("g'8~");
 			expect(output).toContain("a'8");
 			expect(output).not.toContain("a'8~");
 		});
 
-		test('should output tie with flat notation in flat keys', async () => {
-			const filename = './tests/temp/test-output-tie-4';
-			testFiles.push(filename + '.txt');
-			const exporter = new ExportToFile();
-			await exporter.setFileName(filename);
-			exporter.setTitle('Title');
-			exporter.setComposer('Composer');
+		test('should output tie with flat notation in flat keys', () => {
 			const phrase = new Phrase();
 			const keyInfo = getKey('F', 'major');
 
@@ -449,28 +252,16 @@ describe('ExportToFile', () => {
 			phrase.addNoteToLowerVoice(new Note(NoteType.Note_C4, 4));
 			phrase.addNoteToLowerVoice(new Note(NoteType.Note_C4, 4));
 
-			exporter.addPhrase(phrase);
-
-			const output = await exporter.writeOutput();
+			const output = render(phrase);
 
 			expect(output).toContain("bes'4~");
 		});
 	});
 
 	describe('phrase numbering', () => {
-		test('should number phrases correctly from 1 to 10', async () => {
-			const filename = './tests/temp/test-output-17';
-			testFiles.push(filename + '.txt');
-			const exporter = new ExportToFile();
-			await exporter.setFileName(filename);
-			exporter.setTitle('Title');
-			exporter.setComposer('Composer');
+		test('should number phrases correctly from 1 to 10', () => {
 
-			for (let i = 0; i < 10; i++) {
-				exporter.addPhrase(createTestPhrase());
-			}
-
-			const output = await exporter.writeOutput();
+			const output = render(...Array.from({ length: 10 }, createTestPhrase));
 
 			expect(output).toContain('topPhraseOne');
 			expect(output).toContain('topPhraseTwo');

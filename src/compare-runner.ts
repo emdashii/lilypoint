@@ -1,5 +1,5 @@
 import { WritePhrase } from './write-phrase.js';
-import { ExportToFile } from './export-to-file.js';
+import { renderLilyPond } from './export-to-file.js';
 import { writeFile } from 'node:fs/promises';
 
 function getArg(args: string[], name: string): string | undefined {
@@ -37,14 +37,8 @@ async function main(): Promise<void> {
 	const phrase = new WritePhrase(key, measuresNum, speciesNum, timeSignature);
 	phrase.writeThePhrase();
 
-	const myFileExport = new ExportToFile();
-	myFileExport.addPhrase(phrase.getPhrase());
-	await myFileExport.setFileName(output);
-	myFileExport.setComposer('Comparison Test');
-	myFileExport.setTitle('Comparison Test');
-	const content = await myFileExport.writeOutput();
-
-	await writeFile(output, content);
+	const header = { title: 'Comparison Test', composer: 'Comparison Test' };
+	await writeFile(output, renderLilyPond([phrase.getPhrase()], header));
 }
 
 main().catch((err) => {

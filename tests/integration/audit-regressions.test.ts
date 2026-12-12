@@ -1,12 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { WritePhrase } from '../../src/write-phrase.js';
 import { Note } from '../../src/note.js';
 import { Phrase } from '../../src/phrase.js';
 import { getKey } from '../../src/key.js';
-import { ExportToFile } from '../../src/export-to-file.js';
+import { renderLilyPond } from '../../src/export-to-file.js';
 import { phraseToTimedVoices } from '../../src/validation/timed-events.js';
 import { FirstSpeciesValidator, FourthSpeciesValidator } from '../../src/validation/species-validator.js';
 import { alignToCantusFirmus, classifyDissonance, mergeTies } from '../../src/validation/species-rules.js';
@@ -15,20 +12,13 @@ import { parseMusicBlock } from '../helpers/ly-parser.js';
 const keys = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 
 describe('audit regressions', () => {
-	test('all 88 pitches survive LilyPond spelling in every supported key and mode', async () => {
-		const directory = await mkdtemp(join(tmpdir(), 'lilypoint-pitches-'));
-		try {
-			for (const key of keys) for (const mode of ['major', 'minor']) {
-				const pitches = Array.from({ length: 88 }, (_, pitch) => pitch);
-				const exporter = new ExportToFile();
-				await exporter.setFileName(join(directory, `${key}-${mode}`));
-				exporter.addPhrase(new Phrase(pitches.map(p => new Note(p)), [], getKey(key, mode)));
-				const output = await exporter.writeOutput();
-				const block = output.match(/topPhraseOne = \{[^\n]*\n([\s\S]*?)\\bar/)![1];
-				expect(parseMusicBlock(block).map(e => e.pitch)).toEqual(pitches);
-			}
-		} finally {
-			await rm(directory, { recursive: true, force: true });
+	test('all 88 pitches survive LilyPond spelling in every supported key and mode', () => {
+		for (const key of keys) for (const mode of ['major', 'minor']) {
+			const pitches = Array.from({ length: 88 }, (_, pitch) => pitch);
+			const phrase = new Phrase(pitches.map(p => new Note(p)), [], getKey(key, mode));
+			const output = renderLilyPond([phrase], { title: 'Title', composer: 'Composer' });
+			const block = output.match(/topPhraseOne = \{[^\n]*\n([\s\S]*?)\\bar/)![1];
+			expect(parseMusicBlock(block).map(e => e.pitch)).toEqual(pitches);
 		}
 	});
 
@@ -43,23 +33,14 @@ describe('audit regressions', () => {
 	});
 
 
-	test('export preserves mode, diatonic spelling, and sounding octave', async () => {
-		const directory = await mkdtemp(join(tmpdir(), 'lilypoint-audit-'));
-		try {
-			const exporter = new ExportToFile();
-			await exporter.setFileName(join(directory, 'score'));
-			for (const [key, mode, pitch] of [
-				['C', 'minor', 42], ['F#', 'major', 44], ['Gb', 'major', 38],
-				['Db', 'minor', 48], ['Gb', 'minor', 41],
-			] as const) {
-				exporter.addPhrase(new Phrase([new Note(pitch)], [new Note(pitch)], getKey(key, mode)));
-			}
-			const output = await exporter.writeOutput();
-			expect(output).toContain('\\key c \\minor');
-			for (const token of ["ees'4", "eis'4", "ces'4", "beses'4", "eeses'4"]) expect(output).toContain(token);
-		} finally {
-			await rm(directory, { recursive: true, force: true });
-		}
+	test('export preserves mode, diatonic spelling, and sounding octave', () => {
+		const phrases = ([
+			['C', 'minor', 42], ['F#', 'major', 44], ['Gb', 'major', 38],
+			['Db', 'minor', 48], ['Gb', 'minor', 41],
+		] as const).map(([key, mode, pitch]) => new Phrase([new Note(pitch)], [new Note(pitch)], getKey(key, mode)));
+		const output = renderLilyPond(phrases, { title: 'Title', composer: 'Composer' });
+		expect(output).toContain('\\key c \\minor');
+		for (const token of ["ees'4", "eis'4", "ces'4", "beses'4", "eeses'4"]) expect(output).toContain(token);
 	});
 
 	test('regenerating replaces the phrase without changing the previous result', () => {

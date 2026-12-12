@@ -1,5 +1,5 @@
 import { WritePhrase } from '../../write-phrase.js';
-import { ExportToFile } from '../../export-to-file.js';
+import { renderLilyPond } from '../../export-to-file.js';
 import { spellPitch } from '../../pitch.js';
 import { TICKS_PER_WHOLE } from '../../note.js';
 
@@ -74,9 +74,7 @@ export function generate(spec) {
 export function reroll(result) { return generate({ ...result.spec, seed: randomSeed() }); }
 
 export async function toLilyPond(results, meta = {}) {
-	const exporter = new ExportToFile('lilypoint', meta.title || 'lilypoint', meta.composer || 'lilypoint');
-	for (const r of results) exporter.addPhrase(r.phrase);
-	let output = await exporter.writeOutput();
+	let output = renderLilyPond(results.map(r => r.phrase), { title: meta.title || 'lilypoint', composer: meta.composer || 'lilypoint' });
 	for (const voice of ['top','bottom']) {
 		let clefIndex=0;
 		output=output.replace(new RegExp('('+voice+'Phrase\\w+\\s*=\\s*\\{ )\\\\clef "treble"','g'),head=>head.replace('"treble"','"'+(results[clefIndex++].spec[voice==='top'?'upperClef':'lowerClef']||'treble')+'"'));
