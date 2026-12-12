@@ -3,6 +3,7 @@
 #include <string>
 #include <ctime>
 #include <cstring>
+#include <set>
 #include "ExportToFile.h"
 #include "WritePhrase.h"
 #include "HelperFunctions.h"
@@ -66,15 +67,19 @@ int main(int argc, char* argv[]) {
 
 	ExportToFile myFileExport;
 
+	const set<string> keys = { "C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B" };
+	const set<int> beatsPerMeasure = { 2, 3, 4, 6, 9 };
+	auto isPositive = [](int number) { return number > 0; };
+
 	try {
-		getInput("Enter the number of phrases you want: ", numPhrasesDesired);
+		getInput("Enter the number of phrases you want: ", numPhrasesDesired, isPositive);
 		for (int i = 0; i < numPhrasesDesired; i++) {
 			cout << "Choose specifics for phrase " << to_string(i + 1) << ":" << endl;
 			cout << "	Options for Key: C, Db, D, Eb, E, F, F#, G, Ab, A, Bb, B" << endl;
-			getInput("	Enter the key you want phrase " + to_string(i + 1) + " to be in: ", keyDesired);
-			getInput("	Which species type would you like phrase " + to_string(i + 1) + " to be (0, 1 or 2): ", speciesTypeDesired);
-			getInput("	Enter how many measures you want phrase " + to_string(i + 1) + " to consist of: ", lengthDesired);
-			getInput("	Enter how many notes you want per measure for phrase " + to_string(i + 1) + ": ", beatsPerMeasureDesired);
+			getInput("	Enter the key you want phrase " + to_string(i + 1) + " to be in: ", keyDesired, [&](const string& key) { return keys.count(key) > 0; });
+			getInput("	Which species type would you like phrase " + to_string(i + 1) + " to be (0, 1 or 2): ", speciesTypeDesired, [](int species) { return species >= 0 && species <= 2; });
+			getInput("	Enter how many measures you want phrase " + to_string(i + 1) + " to consist of: ", lengthDesired, isPositive);
+			getInput("	Enter how many notes you want per measure for phrase " + to_string(i + 1) + " (2, 3, 4, 6 or 9): ", beatsPerMeasureDesired, [&](int beats) { return beatsPerMeasure.count(beats) > 0; });
 
 			WritePhrase phrase(keyDesired, lengthDesired, speciesTypeDesired, beatsPerMeasureDesired);
 			phrase.writeThePhrase();
