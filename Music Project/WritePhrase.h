@@ -6,7 +6,6 @@ using namespace std;
 
 class WritePhrase {
 public:
-	WritePhrase(string key, int phraseLength);
 	WritePhrase(string key, int phraseLength, int speciesType, int beatsPerMeasure);
 
 	static void setSeed(int seed);
@@ -21,9 +20,6 @@ public:
 	Phrase getPhrase();
 
 	void writeThePhrase();
-	void printPhraseI();
-	void printPhraseN();
-	void calculateInterval();
 	
 	string getKey();
 	string getTimeSignature();
@@ -42,11 +38,8 @@ private:
 	void writeLowerVoice();
 	void writeUpperVoiceOne();
 	void writeUpperVoiceTwo();
-	void writeLowerVoiceTwo();
 
 	Phrase phraseN;
 	vector<int> upperVoiceI;
 	vector<int> lowerVoiceI;
-	
-	vector<string> intervalStrings;
 };

@@ -1,6 +1,5 @@
 #include "SpeciesOne.h"
 #include "xorshift32.h"
-#include <iostream>
 #include <algorithm>
 
 
@@ -25,14 +24,6 @@ int SpeciesOne::chooseNextNote() {
 	m_noSimilarFifths();
 	m_noParallelOctaves();
 	m_noSimilarOctaves();
-
-	if (!(count % 4 == 0)) {
-		h_removeEighth();
-	}
-
-	if (previousIntervals.size() != 0) {
-		cout << "PreviousInterval: " << previousIntervals.at(previousIntervals.size() - 1) << endl;
-	}
 
 	int toChoose = Xorshift32::nextInt(noteOptions.size());
 	int chosen = noteOptions.at(toChoose);
@@ -111,18 +102,6 @@ int SpeciesOne::pickImitativeDown() {
 	}
 }
 
-void SpeciesOne::printImitativeCounterpoint() {
-	cout << "Top:" << "\t\t";
-	for (auto note : upper) {
-		cout << note << "\t";
-	}
-	cout << endl << "Bottom:" << "\t";
-	for (auto note : lower) {
-		cout << note << "\t";
-	}
-	cout << endl;
-}
-
 void SpeciesOne::h_cannotCrossMelody() {
 	for (int i = noteBelow+1; i < noteBelow+9; i++) {
 		noteOptions.push_back(i);
@@ -155,13 +134,6 @@ void SpeciesOne::h_noSecondOrNinth() {
 		noteOptions.erase(itr);
 	}
 	vector<int>::iterator itrr = find(noteOptions.begin(), noteOptions.end(), noteBelow + 8);
-	if (itrr != noteOptions.end()) {
-		noteOptions.erase(itrr);
-	}
-}
-
-void SpeciesOne::h_removeEighth() {
-	vector<int>::iterator itrr = find(noteOptions.begin(), noteOptions.end(), noteBelow + 7);
 	if (itrr != noteOptions.end()) {
 		noteOptions.erase(itrr);
 	}
@@ -214,20 +186,3 @@ void SpeciesOne::m_noSimilarOctaves() {
 		}
 	}
 }
-
-void SpeciesOne::m_noSameNote() {
-	vector<int>::iterator itr = find(noteOptions.begin(), noteOptions.end(), noteBefore);
-	if (itr != noteOptions.end()) {
-		noteOptions.erase(itr);
-	}
-}
-
-void SpeciesOne::m_onlyUse1Once() {
-	previousIntervals.push_back(noteBefore - noteBeforeAndBelow + 1 );
-
-	vector<int>::iterator itr = find(previousIntervals.begin(), previousIntervals.end(), 1);
-	if (itr != previousIntervals.end()) {
-		noteOptions.erase(noteOptions.begin());
-	}
-}
-

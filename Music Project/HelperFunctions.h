@@ -10,6 +10,3 @@ void GenerateNoteEnum();
 void GenerateNoteVector();
 void GenerateNoteConversionCases();
 string getSuffix(int keyLabelNumber);
-
-void tests1();
-void tests2();
