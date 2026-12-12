@@ -63,7 +63,7 @@ A cookie banner was not added (Umami sets no cookies). The Content-Security-Poli
 | Dependency audit | **Unverified** | `bun test` 441 pass; no `bun audit` pass recorded |
 | Privacy notice vs actual processing | **Verified** in source | About names Umami Cloud (cookieless pageviews), theme and draft storage, Netlify logs, Google Fonts, jsDelivr, GitHub Pages piano samples, and Hacklily. Samples were misattributed to jsDelivr until 26 Oct |
 | Cookie banner | **Not applicable** | No first-party tracking cookies. Theme is `localStorage` |
-| Analytics | **Live** | Umami Cloud pageviews, `data-domains` limits collection to this host. No custom events |
+| Analytics | **Live** | Umami Cloud pageviews, `data-domains` limits collection to this host. Write keeps the score, title, and composer in the page address's query string; `data-exclude-search` keeps them out of Umami, and `data-exclude-hash` does the same for anything after `#`. Do not remove either attribute (`test/site-static.mjs` checks both). No custom events |
 | Reproducible build / tests | **Verified** locally | `bun run build`, `bun test` (441), proto smokes, `bun test/site-static.mjs` |
 | Monitoring / rollback | **Follow-up** | Static Netlify rollback is a dashboard redeploy. No product analytics or error reporting |
 | Domain / www | **Not applicable** | `www.lilypoint.mazzaella.com` does not resolve |
