@@ -150,7 +150,7 @@ string WritePhrase::getTimeSignature() {
 	case 6:
 		return "6/8";
 	case 9:
-		return "9/8";
+		return "9/4";
 	default:
 		return "4/4";
 	}

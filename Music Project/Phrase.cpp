@@ -1,5 +1,5 @@
 #include "Phrase.h"
-#include <sstream>
+#include <regex>
 
 Phrase::Phrase(vector<Note*> upperVoice, vector<Note*> lowerVoice, string key, string timeSignature) : upperVoice(upperVoice), lowerVoice(lowerVoice) {
 	this->key = verifyKey(key);
@@ -34,13 +34,8 @@ string Phrase::verifyKey(string key) {
 }
 
 string Phrase::verifyTimeSignature(string timeSignature) {
-	istringstream parts(timeSignature);
-	int beats;
-	int unit;
-	char slash;
-	bool parsed = static_cast<bool>(parts >> beats >> slash >> unit) && parts.eof() && slash == '/';
-	if (!parsed || beats <= 0 || unit <= 0 || (unit & (unit - 1)) != 0) {
-		throw runtime_error("Invalid time signature passed to phrase class!");
-	}
+	static const regex beatsOverPowerOfTwo("[1-9][0-9]*/(1|2|4|8|16|32|64)");
+	if (!regex_match(timeSignature, beatsOverPowerOfTwo)) throw runtime_error("Invalid time signature passed to phrase class!");
+
 	return timeSignature;
 }
