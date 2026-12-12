@@ -13,7 +13,7 @@ all: $(TARGET)
 $(TARGET): $(OBJS)
 	$(CXX) $(CXXFLAGS) -o $@ $^
 
-%.o: %.cpp
+%.o: %.cpp $(wildcard *.h) Makefile
 	$(CXX) $(CXXFLAGS) -c -o $@ $<
 
 clean:

@@ -8,7 +8,6 @@ public:
 	GenerateLowerVoice(int length = 8);
 	int pickRandomInterval();
 	vector<int> getLowerVoice() { return lowerVoice; }
-	void printLowerVoice();
 
 private:
 	vector<int> lowerVoice;
