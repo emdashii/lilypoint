@@ -9,12 +9,9 @@ import { alignToCantusFirmus, mergeTies } from '../../src/validation/species-rul
 import { checkStudentRules } from '../../src/validation/student-rules';
 import { musicalEventsToVoice, voiceToMusicalEvents, phraseToTimedVoices } from '../../src/validation/timed-events';
 import { parseMusicBlock } from '../helpers/ly-parser';
-import { ExportToFile } from '../../src/export-to-file';
+import { renderLilyPond } from '../../src/export-to-file';
 import { FirstSpecies } from '../../src/first-species';
 import { SpeciesEngine, uniformSlots } from '../../src/species-engine';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
 const input = (cp: string, cf: string, species = 1) => ({ cp: parseMusicBlock(cp), cf: parseMusicBlock(cf), cfPosition: 'lower' as const, species });
 const generate = (species: number, key = 'C', mode = 'major', seed = 42, measures = 2) => {
@@ -173,23 +170,17 @@ test('stored events reject gaps, fractional ticks, mismatched spelling, and inva
 	}
 });
 
-test('export preserves rests, dotted spans, spelling, and ties across barlines', async () => {
+test('export preserves rests, dotted spans, spelling, and ties across barlines', () => {
 	const note = new Note(42);
 	note.setSpelling({ letter: 'd', accidental: 1, octave: 4 });
 	note.setDurationTicks(TICKS_PER_WHOLE * 1.5);
 	const voice = [Note.rest(TICKS_PER_WHOLE / 4), note];
 	const snapshot = voiceToMusicalEvents(voice);
-	const directory = await mkdtemp(join(tmpdir(), 'lilypoint-time-'));
-	try {
-		const exporter = new ExportToFile();
-		await exporter.setFileName(join(directory, 'score'));
-		exporter.addPhrase(new Phrase(voice, voice, getKey('Eb')));
-		const output = await exporter.writeOutput();
-		expect(output).toContain("r4 dis'2.~ dis'2.");
-		const parsed = parseMusicBlock(output.match(/topPhraseOne = \{[^\n]*\n([\s\S]*?)\\bar/)![1]);
-		expect(mergeTies(parsed).map(e => [e.pitch, e.start, e.duration])).toEqual([[null,0,0.25],[42,0.25,1.5]]);
-		expect(voiceToMusicalEvents(voice)).toEqual(snapshot);
-	} finally { await rm(directory, { recursive: true, force: true }); }
+	const output = renderLilyPond([new Phrase(voice, voice, getKey('Eb'))], { title: 'Title', composer: 'Composer' });
+	expect(output).toContain("r4 dis'2.~ dis'2.");
+	const parsed = parseMusicBlock(output.match(/topPhraseOne = \{[^\n]*\n([\s\S]*?)\\bar/)![1]);
+	expect(mergeTies(parsed).map(e => [e.pitch, e.start, e.duration])).toEqual([[null,0,0.25],[42,0.25,1.5]]);
+	expect(voiceToMusicalEvents(voice)).toEqual(snapshot);
 });
 
 	test('student metric restrictions remain separate from historical dissonance policy', () => {

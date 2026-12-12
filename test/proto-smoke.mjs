@@ -43,15 +43,7 @@ for (const [, id, part] of parts) {
 	assert.deepEqual([...part.matchAll(/<beats>(\d+)<\/beats><beat-type>(\d+)<\/beat-type>/g)].map(m => `${m[1]}/${m[2]}`), ['4/4', '6/8', '3/4']);
 }
 
-const previousWindow = globalThis.window;
-let lilypond;
-try {
-	globalThis.window = {};
-	lilypond = await core.toLilyPond(results, meta);
-} finally {
-	if (previousWindow === undefined) delete globalThis.window;
-	else globalThis.window = previousWindow;
-}
+const lilypond = await core.toLilyPond(results, meta);
 assert.match(lilypond, /title = "Test"/);
 assert.match(lilypond, /composer = "me"/);
 for (const token of ['\\key d \\minor', '\\key bes \\major', '\\key e \\major', '\\time 4/4', '\\time 6/8', '\\time 3/4']) assert.ok(lilypond.includes(token), token);

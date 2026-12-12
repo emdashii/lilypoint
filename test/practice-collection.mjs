@@ -13,7 +13,7 @@ assert.deepEqual(snapshot(reopened),saved);
 const musicalPlayback=r=>toPlaybackNotes([r]).notes.map(({phraseId,...note})=>note);
 assert.deepEqual(musicalPlayback(reopened),musicalPlayback(result));
 assert.deepEqual(midiBytes([reopened]),midiBytes([result]));
-globalThis.window={};assert.equal(await toLilyPond([reopened]),await toLilyPond([result]));delete globalThis.window;
+assert.equal(await toLilyPond([reopened]),await toLilyPond([result]));
 let raw=null,deny=false;
 const storage={getItem:()=>raw,setItem:(key,value)=>{assert.equal(key,COLLECTION_KEY);if(deny)throw new Error('quota');raw=value;}};
 const collection=new Collection(()=>storage);collection.add([result],{name:'Suspensions'});

@@ -198,7 +198,7 @@
 				import { Note } from './note.js';
 				import { Phrase } from './phrase.js';
 				import { WritePhrase } from './write-phrase.js';
-				import { ExportToFile } from './export-to-file.js';
+				import { renderLilyPond } from './export-to-file.js';
 				import { generateExample, analyzeCounterpoint } from './helper-functions.js';
 				import { NoteType } from './types-and-globals.js';
 
@@ -206,7 +206,7 @@
 					Note,
 					Phrase,
 					WritePhrase,
-					ExportToFile,
+					renderLilyPond,
 					generateExample,
 					analyzeCounterpoint,
 					NoteType,
@@ -236,7 +236,7 @@
 
 						window.verboseLogging = verboseLogging;
 
-						const exportToFile = new ExportToFile('generated-counterpoint', title, composer);
+						const phrases = [];
 
 						for (let i = 1; i <= numPhrases; i++) {
 							const key = document.getElementById(`key${i}`).value;
@@ -248,7 +248,7 @@
 							const phrase = new WritePhrase(key, measures, species, timeSignature);
 							phrase.setMode(mode);
 							phrase.writeThePhrase();
-							exportToFile.addPhrase(phrase.getPhrase());
+							phrases.push(phrase.getPhrase());
 
 							const getSpeciesName = species => {
 								switch (species) {
@@ -279,7 +279,7 @@
 						</div>`;
 						}
 
-						generatedLilyPondContent = await exportToFile.writeOutput();
+						generatedLilyPondContent = renderLilyPond(phrases, { title, composer });
 						lilypondContent.textContent = generatedLilyPondContent;
 						lilypondOutput.style.display = 'block';
 					} catch (err) {

@@ -27,9 +27,7 @@ assert.equal((score.match(/\[Q:1\/4=110\]/g)||[]).length,1,'Only the changed tem
 assert.equal((score.match(/\[M:3\/4\]/g)||[]).length,2,'Meter change appears in both voices');
 assert.equal((score.match(/\[M:4\/4\]/g)||[]).length,0,'An unchanged meter is not repeated');
 assert.equal((score.match(/\[K:C\]/g)||[]).length,0,'An unchanged key is not repeated');
-globalThis.window={};
 const ly=await toLilyPond(results);
-delete globalThis.window;
 assert.equal((ly.match(/\\tempo 4 = /g)||[]).length,2);
 const midi=midiBytes(results);
 assert.equal(new TextDecoder().decode(midi.slice(0,4)),'MThd');

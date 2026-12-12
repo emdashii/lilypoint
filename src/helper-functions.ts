@@ -1,7 +1,7 @@
 import { Note } from './note.js';
 import { Phrase } from './phrase.js';
 import { NoteType } from './types-and-globals.js';
-import { ExportToFile } from './export-to-file.js';
+import { renderLilyPond } from './export-to-file.js';
 import { WritePhrase } from './write-phrase.js';
 
 export function verboseLog(...args: any[]): void {
@@ -55,6 +55,18 @@ export async function getStringInput(prompt: string): Promise<string> {
 			resolve(answer);
 		});
 	});
+}
+
+export async function chooseOutputPath(name: string): Promise<string> {
+	const { existsSync } = await import('node:fs');
+	const withSuffix = (path: string) => path.endsWith('.txt') ? path : path + '.txt';
+	let path = withSuffix(name);
+	while (existsSync(path)) {
+		console.log(`Warning a file already exists with the chosen output filename: ${path}!`);
+		const answer = await getStringInput("Please enter a different filename: ");
+		path = withSuffix(answer || path);
+	}
+	return path;
 }
 
 export function generateNoteEnum(): void {
@@ -166,7 +178,7 @@ export async function generateExample(): Promise<void> {
 		{ key: 'Db', measures: 2, species: -4, timeSignature: '4/4', name: 'Db Major Legacy Second Species' }
 	];
 
-	const exportToFile = new ExportToFile('example-counterpoint', 'Counterpoint Examples', 'Lilypoint Generator');
+	const phrases: Phrase[] = [];
 
 	for (let i = 0; i < examples.length; i++) {
 		const example = examples[i];
@@ -177,10 +189,7 @@ export async function generateExample(): Promise<void> {
 		try {
 			const phrase = new WritePhrase(example.key, example.measures, example.species, example.timeSignature);
 			phrase.writeThePhrase();
-			exportToFile.addPhrase(phrase.getPhrase());
-
-			console.log('exportToFile');
-			console.log(exportToFile);
+			phrases.push(phrase.getPhrase());
 
 			console.log(`   ✅ Generated successfully`);
 		} catch (error) {
@@ -189,16 +198,11 @@ export async function generateExample(): Promise<void> {
 		console.log('');
 	}
 
-	if (typeof window !== 'undefined') {
-		console.log('🎼 All examples generated! Use "View as Sheet Music" to see the results.');
-		const output = await exportToFile.writeOutput();
-		console.log('\n📋 Generated LilyPond code preview:');
-		console.log(output.substring(0, 200) + '...\n');
-	} else {
-		await exportToFile.writeOutput();
-		console.log('📁 Examples saved to file successfully!');
-	}
-	
+	console.log('🎼 All examples generated! Use "View as Sheet Music" to see the results.');
+	const output = renderLilyPond(phrases, { title: 'Counterpoint Examples', composer: 'Lilypoint Generator' });
+	console.log('\n📋 Generated LilyPond code preview:');
+	console.log(output.substring(0, 200) + '...\n');
+
 	console.log('📊 Example Generation Summary:');
 	console.log('   ✅ 5 Classical Species Counterpoint examples (Species 1-5)');
 	console.log('   ✅ 3 Legacy Algorithm examples (Species -1, -2, -4)');

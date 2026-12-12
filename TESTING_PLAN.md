@@ -250,7 +250,7 @@ test('should generate expected LilyPond output', () => {
   WritePhrase.setSeed(12345);
   const phrase = new WritePhrase('C', 4, 1, '4/4');
   phrase.writeThePhrase();
-  const output = exportToFile.writeOutput();
+  const output = renderLilyPond([phrase.getPhrase()], { title: 'Snapshot', composer: 'Snapshot' });
   expect(output).toMatchSnapshot();
 });
 ```

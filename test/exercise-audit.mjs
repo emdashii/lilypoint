@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-globalThis.window ??= {};
 const core = await import('../dist/proto/shared/core.js');
 const { generatePhrase } = await import('../dist/proto/shared/studio.js');
 const { midiBytes } = await import('../dist/proto/shared/midi.js');
@@ -355,8 +354,7 @@ const table = [];
 for (const spec of exerciseSpecs(count, seedBase)) {
 	const r = generatePhrase(spec);
 	const name = `${String(results.length + 1).padStart(2, '0')}-s${spec.species}-${spec.key.replace('#', 's')}-${spec.mode}-${spec.time.replace('/', '-')}-${spec.measures}bars`;
-	const log = console.log; console.log = () => {};
-	const ly = await core.toLilyPond([r], { title: name, composer: 'lilypoint' }).finally(() => { console.log = log; });
+	const ly = await core.toLilyPond([r], { title: name, composer: 'lilypoint' });
 	const midi = midiBytes([r], 80);
 	writeFileSync(join(outDir, `${name}.ly`), ly);
 	writeFileSync(join(outDir, `${name}.mid`), midi);
