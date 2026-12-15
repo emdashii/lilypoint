@@ -200,6 +200,26 @@ Final branch: `bun run test:all` passed with Bun 1.4.4 on Linux, after `rm -rf d
 
 The "after" column is the final test code, rerun against all 92 faults. Every added or rewritten test was shown to fail on the fault named in its row above, and every removed test's faults are caught after the change.
 
+## Fourth-species broken ties, 15 December 2026
+
+[ADR 0008](../docs/adr/0008-fourth-species-broken-ties.md) let fourth species break a tie where none is possible. The fault list changed to match: R3 now removes the broken-tie limits (it used to make ties optional), and R6 to R8 are new. The same runner, run against the branch's final code:
+
+| Fault | Description | Caught by |
+| --- | --- | --- |
+| R2 | fourth species without the cadential suspension | **none** (the gate rejects and retries, as before) |
+| R3 | fourth species breaks ties without limit | long fourth species (all 8 settings), engine tests (timeout), +2 more |
+| R6 | fourth species may outline a tritone or seventh around a broken tie | long fourth species: F# minor, 16 bars of 6/8 |
+| R7 | broken ties allowed from the first cantus attempt | write-phrase: fourth species looks for a fully tied line first |
+| R8 | the tie into the cadence bar may break | **none** (the gate rejects and retries) |
+| W1+R2 | gate off and no cadential suspension | long fourth species, roadmap student grid, roadmap solver drift, roadmap student gate, exercise-audit.mjs |
+| W1+R3 | gate off and no broken-tie limits | long fourth species, engine tests (timeout), +11 more |
+| W1+R6 | gate off and outlines allowed | long fourth species (7 settings), +2 more |
+| W1+R8 | gate off and the cadence-bar tie may break | long fourth species (7 settings), +1 more |
+| X-syncopation | audit drops its syncopation check | exercise-audit.mjs self-check |
+| X-cadentialSuspension | audit drops its cadential-suspension check | exercise-audit.mjs self-check |
+
+"Long fourth species" is the `tests/e2e/generated-species.test.ts` block for the settings that used to fail. R2 and R8 survive for the reason given under "Still not caught": the independent gate rejects the drifted attempt and the writer retries.
+
 ## Limits
 
 The validators and generation grids prove musical rules, not browser interaction. The built-module scripts exercise real modules and static files without a DOM, audio device, or engraving engine. Visual engraving and complete UI journeys still need a browser pass.
