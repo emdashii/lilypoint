@@ -186,10 +186,10 @@ export class WritePhrase {
 
 			const species = this.createSpecies();
 			species.setScaleDegrees(scaleDegrees);
-			species.setEngineOptions({
-				minor: this.mode === 'minor', student: true, key: this.getKey(), random,
-				syncopation: { maxBrokenTies: attempt <= STRICT_SYNCOPATION_ATTEMPTS ? 0 : maxBrokenTies(totalBeats) },
-			});
+			species.setEngineOptions({ minor: this.mode === 'minor', student: true, key: this.getKey(), random });
+			if (species instanceof FourthSpecies) {
+				species.setMaxBrokenTies(attempt <= STRICT_SYNCOPATION_ATTEMPTS ? 0 : maxBrokenTies(totalBeats));
+			}
 			try {
 				counterpointNotes = species.generateCounterpoint(cantusFirmusNotes);
 				const candidate = this.assembleScore(counterpointNotes, cantusFirmusNotes);
