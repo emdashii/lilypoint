@@ -188,6 +188,11 @@ export class SpeciesValidator {
 			else if (!held) {
 				broken++;
 				if (previousBroken) fail(input.cf[i].start, 'two broken ties in a row');
+				const [before, attack, after] = [aligned[index - 1], aligned[index], aligned[index + 1]].map(a => a?.event.pitch);
+				if (before != null && attack != null && after != null) {
+					const span = Math.abs(after - before);
+					if (Math.sign(attack - before) === Math.sign(after - attack) && (span === 6 || span === 10 || span === 11 || span > 12)) fail(input.cf[i].start, 'the notes around a broken tie outline a tritone, seventh, or more than an octave');
+				}
 			}
 			previousBroken = index >= 0 && !held;
 			if (i === input.cf.length - 2 && (index < 0 || aligned[index].interval === null || isConsonant(aligned[index].interval!) || classifyDissonance(aligned, index) !== 'suspension')) fail(input.cf[i].start, 'cadence requires a dissonant suspension');

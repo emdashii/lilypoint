@@ -188,9 +188,11 @@ export class SpeciesEngine {
 
 		const slot = slots[index];
 		const breakable = this.options.syncopation !== undefined && Boolean(slot.mayTieFromPrev);
+		const afterBreak = path.lastDownbeatBroken && index > 1 && Boolean(slots[index - 1].mayTieFromPrev);
 		for (const candidate of this.candidatesFor(slots, index, assignment, obligation)) {
 			const broken = breakable && !candidate.tiesPrev;
 			if (broken && (remaining < 1 || path.lastDownbeatBroken)) continue;
+			if (afterBreak && outlinesDissonance(assignment[index - 2].pitch, assignment[index - 1].pitch, candidate.note.pitch)) continue;
 			const move = index > 0 && !candidate.tiesPrev ? candidate.note.pitch - assignment[index - 1].pitch : 0;
 			const next: PathState = {
 				breaks: path.breaks + (broken ? 1 : 0),
@@ -397,6 +399,13 @@ export class SpeciesEngine {
 		}
 		return ordered;
 	}
+}
+
+/** Two moves in one direction that span a tritone, a seventh, or more than an
+ * octave: the melodic outline a broken fourth-species tie must not make. */
+export function outlinesDissonance(before: number, middle: number, after: number): boolean {
+	const first = middle - before, second = after - middle, span = Math.abs(after - before);
+	return first !== 0 && Math.sign(first) === Math.sign(second) && (span === 6 || span === 10 || span === 11 || span > 12);
 }
 
 /** n slots per CF note at even positions, final CF note gets a single note. */

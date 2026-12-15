@@ -242,6 +242,10 @@ describe('student fourth species: broken ties', () => {
 		expect(check("r2 d''2~ d''2 c''2~ c''2 bes'2 c''2 g''2 g''2 f''2~ f''2 e''2~ e''2 d''2~ d''2 cis''2 d''1")).toEqual([expect.stringMatching(/missing tie/)]);
 	});
 
+	test('the note after a broken tie does not outline a tritone or seventh with the note before it', () => {
+		expect(check("r2 d''2~ d''2 c''2~ c''2 bes'2 c''2 e''2~ e''2 d''2~ d''2 e''2~ e''2 d''2~ d''2 cis''2 d''1")).toEqual([expect.stringMatching(/outline a tritone/)]);
+	});
+
 	test('a line with no ties at all fails', () => {
 		expect(check("r2 d''2 d''2 c''2 c''2 bes'2 c''2 g''2 g''2 f''2 f''2 e''2 e''2 d''2 d''2 cis''2 d''1").length).toBeGreaterThan(1);
 	});

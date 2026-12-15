@@ -243,6 +243,9 @@ export function checkExercise({ species, mode, time, upper, lower }) {
 			else if (!d.tiedFrom && before && before.event.pitch === d.event.pitch) P('syncopation', cf[i].start, 'tie or a new pitch', 'the held pitch attacked again');
 			else if (!d.tiedFrom) {
 				if (breaks.at(-1) === i - 1) P('syncopation', cf[i].start, 'ties resumed after a broken one', 'second broken tie in a row');
+				const after = segs[segs.indexOf(d) + 1];
+				const into = d.event.pitch - before.event.pitch, out = after ? after.event.pitch - d.event.pitch : 0, span = after ? Math.abs(after.event.pitch - before.event.pitch) : 0;
+				if (after && Math.sign(into) === Math.sign(out) && (span === 6 || span === 10 || span === 11 || span > 12)) P('syncopation', cf[i].start, 'no tritone, seventh or compound outline around a broken tie', `${intervalName(span)} outlined`);
 				breaks.push(i);
 			}
 			if (i === cf.length - 2 && (!d || isConsonant(d.interval) || classify(segs, segs.indexOf(d)) !== 'suspension')) P('cadentialSuspension', cf[i].start, 'dissonant suspension before the final', d ? `${intervalName(d.interval)} ${classify(segs, segs.indexOf(d))}` : 'missing');
@@ -347,6 +350,7 @@ const SELF_CHECK = [
 	[4, 'minor', "d'1 e'1 d'1 e'1 f'1 g'1 f'1 e'1 d'1", "r2 d''2~ d''2 c''2 bes'2 a'2 c''2 g''2~ g''2 f''2~ f''2 e''2~ e''2 d''2~ d''2 cis''2 d''1", ['syncopation']],
 	[4, 'minor', "d'1 e'1 d'1 e'1 f'1 g'1 f'1 e'1 d'1", "r2 d''2~ d''2 c''2~ c''2 bes'2 c''2 g''2~ g''2 f''2~ f''2 e''2 f''2 d''2~ d''2 cis''2 d''1", ['syncopation']],
 	[4, 'minor', "d'1 e'1 d'1 e'1 f'1 g'1 f'1 e'1 d'1", "r2 d''2~ d''2 c''2~ c''2 bes'2 c''2 g''2~ g''2 f''2~ f''2 e''2~ e''2 d''2 e''2 cis''2 d''1", ['cadentialSuspension', 'syncopation']],
+	[4, 'minor', "d'1 e'1 d'1 e'1 f'1 g'1 f'1 e'1 d'1", "r2 d''2~ d''2 c''2~ c''2 bes'2 c''2 e''2~ e''2 d''2~ d''2 e''2~ e''2 d''2~ d''2 cis''2 d''1", ['syncopation']],
 	[5, 'major', "c'1 d'1 c'1", "g'4 a'4 c''2~ c''2 b'4 b'4 c''1", []],
 	[5, 'major', "c'1 d'1 c'1", "g'4 a'8 b'8 c''2~ c''2 b'4 b'4 c''1", ['floridDuration']],
 	[5, 'major', "c'1 d'1 c'1", "g'4 a'4 b'2 a'2 b'4 b'4 c''1", ['metric']],
