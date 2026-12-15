@@ -252,7 +252,7 @@ export class SpeciesEngine {
 
 		const results: { note: SolvedNote; obligation: Obligation; tiesPrev: boolean; weight: number }[] = [];
 		const attacks = this.options.student ? assignment.filter((_, i) => i === 0 || !assignment[i - 1].tiedToNext) : [];
-		const syncopated = slots.some(s => s.mustTieFromPrev);
+		const syncopated = this.options.syncopation !== undefined;
 		const previousWeak = syncopated && slot.beatPos === 0.5 ? slots.slice(0, index).findLastIndex(s => s.beatPos === 0.5) : -1;
 		const leadingLetter = this.options.key ? 'cdefgab'[('cdefgab'.indexOf(this.options.key.key[0]) + 6) % 7] : undefined;
 
@@ -375,6 +375,9 @@ export class SpeciesEngine {
 			consider(pitch, false);
 		}
 
+		if (syncopated && slot.mayTieFromPrev) {
+			return [...results.filter(r => r.tiesPrev), ...this.weightedShuffle(results.filter(r => !r.tiesPrev))];
+		}
 		return this.weightedShuffle(results);
 	}
 
@@ -411,14 +414,16 @@ export function uniformSlots(cfLength: number, perNote: 1 | 2 | 4): CpSlot[] {
 	return slots;
 }
 
-/** Fourth species: opening silence, mandatory interior ties, cadential suspension. */
+/** Fourth species: opening silence, interior ties, and a cadential
+ * suspension. Under `EngineOptions.syncopation` an interior tie may break,
+ * except on the last two interior downbeats, which lead into the cadence. */
 export function syncopatedSlots(cfLength: number): CpSlot[] {
 	const slots: CpSlot[] = [];
 	for (let i = 0; i < cfLength; i++) {
 		if (i === cfLength - 1) {
 			slots.push({ cfIndex: i, beatPos: 0, relLyDur: 1 });
 		} else {
-			if (i > 0) slots.push({ cfIndex: i, beatPos: 0, relLyDur: 2, mayTieFromPrev: true, mustTieFromPrev: true, mustSuspend: i === cfLength - 2 });
+			if (i > 0) slots.push({ cfIndex: i, beatPos: 0, relLyDur: 2, mayTieFromPrev: true, mustTieFromPrev: i >= cfLength - 3, mustSuspend: i === cfLength - 2 });
 			slots.push({ cfIndex: i, beatPos: 0.5, relLyDur: 2 });
 		}
 	}

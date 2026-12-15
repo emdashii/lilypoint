@@ -29,3 +29,30 @@ test('the dead-end cache changes speed only: the same cantus firmi have a fully 
 		expect(cached.some(Boolean) && !cached.every(Boolean)).toBe(true);
 	}
 });
+
+test('a minor cantus that begins 1 2 1 2 needs exactly one broken tie', () => {
+	const cf = [41, 43, 41, 43, 44, 43, 41];
+	expect(fourthSpecies(cf, 'minor', { maxBrokenTies: 0 }).solved).toBeNull();
+	const { engine, solved } = fourthSpecies(cf, 'minor', { maxBrokenTies: 1 });
+	expect(solved).not.toBeNull();
+	expect(engine.brokenTies).toBe(1);
+	const downbeats = solved!.flatMap((note, i) => i % 2 === 1 && i < solved!.length - 1 ? [{ held: solved![i - 1].tiedToNext, pitch: note.pitch, before: solved![i - 1].pitch }] : []);
+	expect(downbeats.filter(d => !d.held)).toHaveLength(1);
+	expect(downbeats.every(d => d.held || d.pitch !== d.before)).toBe(true);
+	expect(downbeats.at(-1)!.held).toBe(true);
+});
+
+test('the dead-end cache tells apart states that differ only in the previous weak beat or a broken downbeat', () => {
+	const cases: ['major' | 'minor', number[]][] = [
+		['major', [41, 43, 41, 45, 41, 43, 41, 43, 45, 43, 46, 41, 43, 41, 43, 41]],
+		['minor', [41, 43, 41, 46, 44, 43, 46, 44, 48, 44, 43, 44, 41, 43, 44, 46, 41, 43, 46, 43, 44, 41, 43, 41]],
+		['minor', [41, 46, 44, 41, 46, 44, 41, 43, 48, 46, 44, 46, 44, 43, 44, 46, 43, 44, 43, 41, 46, 44, 46, 41, 43, 46, 44, 43, 46, 44, 43, 41]],
+	];
+	for (const [mode, cf] of cases) {
+		const fewest = (deadEndCache: boolean) => {
+			const { engine, solved } = fourthSpecies(cf, mode, { maxBrokenTies: Math.floor(cf.length / 8), deadEndCache, nodeBudget: 5_000_000 });
+			return solved ? engine.brokenTies : null;
+		};
+		expect(fewest(true)).toEqual(fewest(false));
+	}
+});

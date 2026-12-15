@@ -12,6 +12,11 @@ export function spelledConsonance(a: PitchSpelling, b: PitchSpelling): boolean {
 	const interval = pitchInterval(a, b);
 	return [0, 2, 4, 5].includes(Math.abs(interval.diatonicSteps) % 7) && regularMelodicInterval(a, b) && isConsonant(Math.abs(interval.semitones));
 }
+/** Student fourth species: how many interior downbeats may be broken (attacked
+ * afresh instead of tied) in a phrase over a cantus of this many notes. */
+export function maxBrokenTies(cantusNotes: number): number {
+	return Math.floor(cantusNotes / 8);
+}
 export function checkStudentRules(input: SpeciesInput): Violation[] {
 	const violations: Violation[] = [];
 	const fail = (rule: string, at: number, detail: string) => violations.push({ rule, at, detail });

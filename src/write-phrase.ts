@@ -17,6 +17,11 @@ import { FourthSpecies } from './fourth-species.js';
 import { FifthSpecies } from './fifth-species.js';
 import { CounterpointUnsolvableError } from './species-engine.js';
 import { verboseLog } from './helper-functions.js';
+import { maxBrokenTies } from './validation/student-rules.js';
+
+/** Fourth species looks this many cantus firmi for a fully tied line before it
+ * allows broken ties. See docs/adr/0008-fourth-species-broken-ties.md. */
+const STRICT_SYNCOPATION_ATTEMPTS = 25;
 
 export class WritePhrase {
 	private key: Key;
@@ -181,7 +186,10 @@ export class WritePhrase {
 
 			const species = this.createSpecies();
 			species.setScaleDegrees(scaleDegrees);
-			species.setEngineOptions({ minor: this.mode === 'minor', student: true, key: this.getKey(), random });
+			species.setEngineOptions({
+				minor: this.mode === 'minor', student: true, key: this.getKey(), random,
+				syncopation: { maxBrokenTies: attempt <= STRICT_SYNCOPATION_ATTEMPTS ? 0 : maxBrokenTies(totalBeats) },
+			});
 			try {
 				counterpointNotes = species.generateCounterpoint(cantusFirmusNotes);
 				const candidate = this.assembleScore(counterpointNotes, cantusFirmusNotes);

@@ -1,5 +1,5 @@
 import { soundingPitch } from '../pitch.js';
-import { checkStudentRules } from './student-rules.js';
+import { checkStudentRules, maxBrokenTies } from './student-rules.js';
 /** Independent score validation. Historical constructors preserve fixture
  * compatibility; generation explicitly selects the student profile.
  * See plans/counterpoint-profiles.md for the policy boundary.
@@ -175,11 +175,24 @@ export class SpeciesValidator {
 		const opening = input.cp[0];
 		if (!opening || opening.pitch !== null || opening.duration !== input.cf[0].duration / 2) fail(0, 'fourth species starts with a half-pulse rest');
 		const aligned = alignToCantusFirmus(input);
-		for (let i = 1; i < input.cf.length - 1; i++) {
+		const last = input.cf.length - 1;
+		const limit = maxBrokenTies(input.cf.length);
+		let broken = 0;
+		let previousBroken = false;
+		for (let i = 1; i < last; i++) {
 			const index = aligned.findIndex(a => a.cfIndex === i && a.beatPos === 0);
-			if (index < 0 || !aligned[index].tiedFromPrevious) fail(input.cf[i].start, 'student fourth species requires every interior downbeat to be held');
+			const held = index >= 0 && aligned[index].tiedFromPrevious;
+			if (index < 0) fail(input.cf[i].start, 'interior downbeat is missing');
+			else if (!held && i >= last - 2) fail(input.cf[i].start, 'the last two interior downbeats are held into the cadence');
+			else if (!held && index > 0 && aligned[index - 1].event.pitch === aligned[index].event.pitch) fail(input.cf[i].start, 'missing tie: the downbeat repeats the held pitch');
+			else if (!held) {
+				broken++;
+				if (previousBroken) fail(input.cf[i].start, 'two broken ties in a row');
+			}
+			previousBroken = index >= 0 && !held;
 			if (i === input.cf.length - 2 && (index < 0 || aligned[index].interval === null || isConsonant(aligned[index].interval!) || classifyDissonance(aligned, index) !== 'suspension')) fail(input.cf[i].start, 'cadence requires a dissonant suspension');
 		}
+		if (broken > limit) fail(0, `at most ${limit} broken tie${limit === 1 ? '' : 's'} over ${input.cf.length} cantus notes, found ${broken}`);
 		return violations;
 	}
 
