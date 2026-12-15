@@ -215,3 +215,38 @@ describe('FourthSpeciesValidator catches violations', () => {
 		expect(rulesFlagged(result)).toContain('dissonanceTreatment');
 	});
 });
+
+describe('student fourth species: broken ties', () => {
+	const v = new FourthSpeciesValidator('student');
+	const cf = "d'1 e'1 d'1 e'1 f'1 g'1 f'1 e'1 d'1";
+	const check = (cp: string) => v.validate(input(4, cf, cp)).filter(x => x.rule === 'syncopation').map(x => x.detail);
+
+	test('one broken tie within the cap of one per eight cantus notes passes every rule', () => {
+		expect(v.validate(input(4, cf, "r2 d''2~ d''2 c''2~ c''2 bes'2 c''2 g''2~ g''2 f''2~ f''2 e''2~ e''2 d''2~ d''2 cis''2 d''1"))).toEqual([]);
+	});
+
+	test('more broken ties than the cap fail', () => {
+		expect(check("r2 d''2~ d''2 c''2~ c''2 bes'2 c''2 g''2~ g''2 f''2 d''2 e''2~ e''2 d''2~ d''2 cis''2 d''1")).toEqual([expect.stringMatching(/at most 1 broken tie/)]);
+	});
+
+	test('two broken ties in a row fail', () => {
+		expect(check("r2 d''2~ d''2 c''2 bes'2 a'2 c''2 g''2~ g''2 f''2~ f''2 e''2~ e''2 d''2~ d''2 cis''2 d''1")).toContainEqual(expect.stringMatching(/two broken ties in a row/));
+	});
+
+	test('the downbeat before the cadence and the cadence itself stay tied', () => {
+		expect(check("r2 d''2~ d''2 c''2~ c''2 bes'2 c''2 g''2~ g''2 f''2~ f''2 e''2 f''2 d''2~ d''2 cis''2 d''1")).toEqual([expect.stringMatching(/held into the cadence/)]);
+		expect(check("r2 d''2~ d''2 c''2~ c''2 bes'2 c''2 g''2~ g''2 f''2~ f''2 e''2~ e''2 d''2 e''2 cis''2 d''1")).toContainEqual(expect.stringMatching(/held into the cadence/));
+	});
+
+	test('re-attacking the held pitch is a missing tie, not a break', () => {
+		expect(check("r2 d''2~ d''2 c''2~ c''2 bes'2 c''2 g''2 g''2 f''2~ f''2 e''2~ e''2 d''2~ d''2 cis''2 d''1")).toEqual([expect.stringMatching(/missing tie/)]);
+	});
+
+	test('the note after a broken tie does not outline a tritone or seventh with the note before it', () => {
+		expect(check("r2 d''2~ d''2 c''2~ c''2 bes'2 c''2 e''2~ e''2 d''2~ d''2 e''2~ e''2 d''2~ d''2 cis''2 d''1")).toEqual([expect.stringMatching(/outline a tritone/)]);
+	});
+
+	test('a line with no ties at all fails', () => {
+		expect(check("r2 d''2 d''2 c''2 c''2 bes'2 c''2 g''2 g''2 f''2 f''2 e''2 e''2 d''2 d''2 cis''2 d''1").length).toBeGreaterThan(1);
+	});
+});

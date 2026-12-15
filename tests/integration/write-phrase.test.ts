@@ -6,6 +6,7 @@
 import { describe, test, expect } from 'bun:test';
 import { WritePhrase } from '../../src/write-phrase.js';
 import { Note } from '../../src/note.js';
+import { phraseToTimedVoices } from '../../src/validation/timed-events.js';
 
 describe('WritePhrase Integration', () => {
 	describe('Species rhythm and note lengths', () => {
@@ -132,4 +133,21 @@ describe('WritePhrase Integration', () => {
 		});
 	});
 
+});
+
+test('fourth species looks for a fully tied line before it breaks a tie', () => {
+	let fullyTied = 0;
+	for (let seed = 1; seed <= 40; seed++) {
+		const writer = new WritePhrase('D', 4, 4, '4/4');
+		writer.setMode('minor');
+		writer.setSeed(seed);
+		writer.writeThePhrase();
+		const { upper, lower } = phraseToTimedVoices(writer.getPhrase());
+		const held = lower.slice(1, -1).every(cf => {
+			const downbeat = upper.findIndex(e => Math.abs(e.start - cf.start) < 1e-9);
+			return downbeat > 0 && upper[downbeat - 1].tiedToNext;
+		});
+		if (held) fullyTied++;
+	}
+	expect(fullyTied).toBeGreaterThanOrEqual(36);
 });

@@ -1,0 +1,162 @@
+--- a/src/pitch.ts
++++ b/src/pitch.ts
+@@ -6,7 +6,12 @@
+ 	if (!letters.includes(p.letter) || p.letter.length !== 1 || !Number.isInteger(p.accidental) || Math.abs(p.accidental) > 2 || !Number.isInteger(p.octave)) throw new Error('Invalid pitch spelling');
+ 	return 12 * (p.octave + 1) + natural[letters.indexOf(p.letter)] + p.accidental - 21;
+ }
++const spellCache = new Map<string, PitchSpelling>();
+ export function spellPitch(pitch: number, key: KeyInfo, preferredLetter?: string): PitchSpelling {
++	if (process.env.LAB_SPELLCACHE === '1') { const k = pitch + '|' + key.key + key.mode + '|' + (preferredLetter ?? ''); const hit = spellCache.get(k); if (hit) return hit; const v = spellPitchUncached(pitch, key, preferredLetter); spellCache.set(k, v); return v; }
++	return spellPitchUncached(pitch, key, preferredLetter);
++}
++function spellPitchUncached(pitch: number, key: KeyInfo, preferredLetter?: string): PitchSpelling {
+ 	const midi = pitch + 21;
+ 	const signature = new Map(key.notes.map(token => [token[0], token.slice(1).startsWith('is') ? (token.length - 1) / 2 : -(token.length - 1) / 2]));
+ 	const choices: PitchSpelling[] = [];
+--- a/src/species-engine.ts
++++ b/src/species-engine.ts
+@@ -64,6 +64,7 @@
+ 	nodeBudget?: number;
+ }
+ 
++export const LAB = { breaks: process.env.LAB_BREAKS === '1', noConsecutiveBreaks: process.env.LAB_NOCONSEC === '1', weakUnison: process.env.LAB_WEAKUNISON === '1' };
+ const CONSONANT = new Set([0, 3, 4, 7, 8, 9]);
+ /** Melodic intervals the generator may write (semitones; sign = direction). */
+ const MELODIC_DELTAS = [1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 7, -7, 8, 12, -12];
+@@ -95,11 +96,22 @@
+ 	 * Solve pitches for the slot sequence. Returns null if the search space is
+ 	 * exhausted (caller should retry with a different cantus firmus).
+ 	 */
++	public breaksUsed = 0;
++	private breakCap = Infinity;
++	/** state -> largest number of remaining breaks for which the state is known to be dead */
++	private dead = new Map<string, number>();
+ 	solve(slots: CpSlot[]): SolvedNote[] | null {
+ 		this.nodesVisited = 0;
+-		const assignment: SolvedNote[] = [];
+-		if (this.search(slots, 0, assignment, { kind: 'none' })) {
+-			return assignment;
++		const minimize = process.env.LAB_MINBREAKS === '1';
++		const interior = slots.filter(s => s.mayTieFromPrev).length;
++		const capLimit = (globalThis as any).LAB_CAPLIMIT !== undefined ? (globalThis as any).LAB_CAPLIMIT : process.env.LAB_CAP ? Math.max(1, Math.floor(this.cf.length / Number(process.env.LAB_CAP))) : interior;
++		const caps = minimize ? Array.from({ length: capLimit + 1 }, (_, k) => k) : [Infinity];
++		this.dead = new Map();
++		for (const cap of caps) {
++			this.breakCap = cap;
++			const assignment: SolvedNote[] = [];
++			if (this.search(slots, 0, assignment, { kind: 'none' }, 0, 0)) { this.breaksUsed = cap; return assignment; }
++			if (this.nodesVisited > (this.options.nodeBudget ?? 200000)) return null;
+ 		}
+ 		return null;
+ 	}
+@@ -108,17 +120,34 @@
+ 		slots: CpSlot[],
+ 		index: number,
+ 		assignment: SolvedNote[],
+-		obligation: Obligation
++		obligation: Obligation,
++		breaks: number,
++		leapClass: number
+ 	): boolean {
+ 		if (index === slots.length) return true;
+ 		if (++this.nodesVisited > (this.options.nodeBudget ?? 200000)) return false;
++		const memo = process.env.LAB_MEMO === '1' || process.env.LAB_MINBREAKS === '1';
++		const remaining = this.breakCap === Infinity ? 0 : this.breakCap - breaks;
++		let stateKey = '';
++		if (memo) {
++			stateKey = index + '|' + (index > 0 ? assignment[index - 1].pitch : -1) + '|' + (index > 1 ? assignment[index - 2].pitch : -1) + '|' + (obligation.kind === 'none' ? 'n' : obligation.dir + (obligation.consonant ? 'c' : '')) + '|' + leapClass;
++			const known = this.dead.get(stateKey);
++			if (known !== undefined && known >= remaining) return false;
++		}
+ 
+ 		for (const candidate of this.candidatesFor(slots, index, assignment, obligation)) {
++			const isBreak = Boolean(slots[index].mayTieFromPrev) && !candidate.tiesPrev && this.options.weakDissonance === 'none';
++			if (isBreak && breaks + 1 > this.breakCap) continue;
++			let nextLeap = leapClass;
++			if (!candidate.tiesPrev && index > 0) {
++				const move = candidate.note.pitch - assignment[index - 1].pitch;
++				nextLeap = Math.abs(move) > 4 ? Math.sign(move) : 0;
++			}
+ 			assignment.push(candidate.note);
+ 			if (candidate.tiesPrev && index > 0) {
+ 				assignment[index - 1] = { ...assignment[index - 1], tiedToNext: true };
+ 			}
+-			if (this.search(slots, index + 1, assignment, candidate.obligation)) {
++			if (this.search(slots, index + 1, assignment, candidate.obligation, breaks + (isBreak ? 1 : 0), nextLeap)) {
+ 				return true;
+ 			}
+ 			assignment.pop();
+@@ -126,6 +155,7 @@
+ 				assignment[index - 1] = { ...assignment[index - 1], tiedToNext: false };
+ 			}
+ 		}
++		if (memo && this.nodesVisited <= (this.options.nodeBudget ?? 200000)) this.dead.set(stateKey, Math.max(remaining, this.dead.get(stateKey) ?? -1));
+ 		return false;
+ 	}
+ 
+@@ -166,6 +196,7 @@
+ 
+ 		const results: { note: SolvedNote; obligation: Obligation; tiesPrev: boolean; weight: number }[] = [];
+ 
++		const attacks = this.options.student ? assignment.filter((_, i) => i === 0 || !assignment[i - 1].tiedToNext) : [];
+ 		const consider = (pitch: number, tiesPrev: boolean): void => {
+ 			if (!Number.isInteger(pitch) || pitch < 0 || pitch > 87) return;
+ 			const interval = pitch - cfPitch;
+@@ -175,7 +206,7 @@
+ 			if (interval < 0) return;
+ 			if (slot.mustTieFromPrev && !tiesPrev) return;
+ 			if (slot.mustSuspend && CONSONANT.has(intervalMod)) return;
+-			if (interval === 0 && !isFirst && !isFinal) return;
++			if (interval === 0 && !isFirst && !isFinal && !(LAB.weakUnison && !strong && obligation.kind === 'none')) return;
+ 			if (interval > MAX_SPACING) return;
+ 
+ 			if (isFinal) {
+@@ -198,7 +229,6 @@
+ 					const cfMove = cfPitch - this.cf[prevSlot.cfIndex];
+ 					if ([0,7].includes(intervalMod) && cpMove !== 0 && Math.sign(cpMove) === Math.sign(cfMove)) return;
+ 					if (isFinal && Math.sign(cpMove) === Math.sign(this.cf.at(-1)! - this.cf.at(-2)!)) return;
+-					const attacks = assignment.filter((_, i) => i === 0 || !assignment[i - 1].tiedToNext);
+ 					if (!tiesPrev && attacks.length >= 2) {
+ 						const leap = attacks.at(-1)!.pitch - attacks.at(-2)!.pitch;
+ 						if (Math.abs(leap) > 4 && (Math.abs(cpMove) < 1 || Math.abs(cpMove) > 2 || Math.sign(cpMove) === Math.sign(leap))) return;
+@@ -288,6 +318,10 @@
+ 			consider(pitch, false);
+ 		}
+ 
++		if (LAB.breaks && this.options.weakDissonance === 'none' && slot.mayTieFromPrev) {
++			if (LAB.noConsecutiveBreaks && index >= 3 && !assignment[index - 3].tiedToNext) return results.filter(r => r.tiesPrev);
++			return [...results.filter(r => r.tiesPrev), ...this.weightedShuffle(results.filter(r => !r.tiesPrev))];
++		}
+ 		return this.weightedShuffle(results);
+ 	}
+ 
+@@ -331,7 +365,7 @@
+ 		if (i === cfLength - 1) {
+ 			slots.push({ cfIndex: i, beatPos: 0, relLyDur: 1 });
+ 		} else {
+-			if (i > 0) slots.push({ cfIndex: i, beatPos: 0, relLyDur: 2, mayTieFromPrev: true, mustTieFromPrev: true, mustSuspend: i === cfLength - 2 });
++			if (i > 0) slots.push({ cfIndex: i, beatPos: 0, relLyDur: 2, mayTieFromPrev: true, mustTieFromPrev: LAB.breaks ? i === cfLength - 2 : true, mustSuspend: i === cfLength - 2 });
+ 			slots.push({ cfIndex: i, beatPos: 0.5, relLyDur: 2 });
+ 		}
+ 	}
+--- a/src/validation/species-validator.ts
++++ b/src/validation/species-validator.ts
+@@ -177,7 +177,7 @@
+ 		const aligned = alignToCantusFirmus(input);
+ 		for (let i = 1; i < input.cf.length - 1; i++) {
+ 			const index = aligned.findIndex(a => a.cfIndex === i && a.beatPos === 0);
+-			if (index < 0 || !aligned[index].tiedFromPrevious) fail(input.cf[i].start, 'student fourth species requires every interior downbeat to be held');
++			if ((index < 0 || !aligned[index].tiedFromPrevious) && process.env.LAB_BREAKS !== '1') fail(input.cf[i].start, 'student fourth species requires every interior downbeat to be held');
+ 			if (i === input.cf.length - 2 && (index < 0 || aligned[index].interval === null || isConsonant(aligned[index].interval!) || classifyDissonance(aligned, index) !== 'suspension')) fail(input.cf[i].start, 'cadence requires a dissonant suspension');
+ 		}
+ 		return violations;
+--- a/scripts/trace-generator.ts
++++ b/scripts/trace-generator.ts
+@@ -102,6 +102,7 @@
+ 			break;
+ 		}
+ 		const cf = cantus.map(n => n.getNote());
++		if (process.env.LAB_STRICTFIRST) (globalThis as any).LAB_CAPLIMIT = attempt <= Number(process.env.LAB_STRICTFIRST) ? 0 : Math.max(1, Math.floor(cf.length / 8));
+ 		const options: EngineOptions = { minor: mode === 'minor', student: true, key, random, weakDissonance, allowRepeat: species === 1, nodeBudget: budget };
+ 		const engine = new SpeciesEngine(cf, scaleDegrees, options);
+ 		const slots = slotsFor(cf.length, random);

@@ -35,7 +35,7 @@ test('student generation validates across keys, modes, species, seeds, and lengt
 	}
 });
 
-test('fourth species requires the opening rest, every tie, and cadential suspension', () => {
+test('fourth species requires the opening rest, a tie wherever the pitch is held, and cadential suspension', () => {
 	const phrase = generate(4);
 	const validator = new FourthSpeciesValidator('student');
 	expect(validator.validatePhrase(phrase)).toEqual([]);

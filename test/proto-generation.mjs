@@ -41,8 +41,16 @@ const opened = text => decodeSpecs(text).map((spec, i) => linkedPhrase(spec, i))
 const settings = r => r && { key: r.spec.key, mode: r.spec.mode, species: r.spec.species, measures: r.spec.measures, time: r.spec.time, tempo: r.spec.tempo };
 {
   const [{ result, notice }] = opened('Fs.minor.4.16.6-8.1.200');
-  assert.deepEqual(settings(result), { key: 'F#', mode: 'minor', species: 4, measures: 4, time: '6/8', tempo: 200 }, 'Unsolvable fourth species keeps its key, mode, meter and tempo at four bars');
+  assert.deepEqual(settings(result), { key: 'F#', mode: 'minor', species: 4, measures: 16, time: '6/8', tempo: 200 }, 'Sixteen bars of minor fourth species open as asked');
+  assert.equal(notice, '');
+}
+try {
+  failNext(6, 'No valid fourth species counterpoint found for cantus firmus [40, 42, 40]');
+  const [{ result, notice }] = opened('Fs.minor.4.16.6-8.1.200');
+  assert.deepEqual(settings(result), { key: 'F#', mode: 'minor', species: 4, measures: 4, time: '6/8', tempo: 200 }, 'A phrase that cannot be written keeps its key, mode, meter and tempo at four bars');
   assert.match(notice, /Phrase 1 .*F# minor, fourth species, 16 bars of 6\/8.*4 bars/);
+} finally {
+  CantusFirmus.prototype.generate = original;
 }
 {
   const [{ result, notice }] = opened('C.major.1.0.4-4.1');
@@ -56,10 +64,10 @@ for (const text of ['H.major.1.4.4-4.1', 'C.lydian.1.4.4-4.1', 'C.major.9.4.4-4.
   assert.match(notice, /Phrase 1/, `${text} explains the change`);
 }
 {
-  const [first, second] = opened('D.minor.4.4.4-4.104733.80_Fs.minor.4.16.6-8.1.200');
+  const [first, second] = opened('D.minor.4.4.4-4.104733.80_H.major.1.4.4-4.1');
   assert.equal(first.notice, '', 'A phrase that can be written as linked opens silently');
   assert.equal(first.result.spec.seed, 104733);
-  assert.match(second.notice, /^Phrase 2 /);
+  assert.match(second.notice, /^Phrase 2’s link/);
 }
 try {
   CantusFirmus.prototype.generate = function () { throw new Error('unrelated failure'); };

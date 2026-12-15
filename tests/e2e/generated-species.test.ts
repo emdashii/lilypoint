@@ -88,3 +88,31 @@ for (let species = 1; species <= 5; species++) {
 		});
 	});
 }
+
+describe('long fourth species, the settings that used to fail or crawl', () => {
+	const writeIn = (key: string, mode: string, measures: number, time: string, seed: number) => {
+		const writer = new WritePhrase(key, measures, 4, time);
+		writer.setMode(mode);
+		writer.setSeed(seed);
+		const start = performance.now();
+		writer.writeThePhrase();
+		return { phrase: writer.getPhrase(), ms: performance.now() - start };
+	};
+	const settings: [string, string, number, string][] = [
+		['D', 'minor', 12, '4/4'], ['D', 'minor', 16, '4/4'], ['A', 'minor', 12, '4/4'], ['A', 'minor', 16, '4/4'],
+		['F#', 'minor', 8, '6/8'], ['F#', 'minor', 12, '6/8'], ['F#', 'minor', 16, '6/8'], ['C', 'major', 16, '6/8'],
+	];
+	test.each(settings)('%s %s, %i bars of %s, is written on the first seed and passes the student validator', (key, mode, measures, time) => {
+		for (const seed of [1, 2, 3]) {
+			const { phrase } = writeIn(key, mode, measures, time, seed);
+			const validator = new FourthSpeciesValidator('student');
+			if (validator.validatePhrase(phrase).length) throw new Error(validator.getSummary(phrase));
+		}
+	});
+
+	test('the slowest setting stays far from exponential search time', () => {
+		for (const seed of [4, 5, 6, 7, 8]) {
+			expect(writeIn('F#', 'minor', 16, '6/8', seed).ms).toBeLessThan(5000);
+		}
+	});
+});
