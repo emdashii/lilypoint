@@ -11,6 +11,7 @@ export class FourthSpecies extends Species {
 		const engine = new SpeciesEngine(cf, this.scaleDegrees, {
 			...this.engineOptions,
 			weakDissonance: 'none',
+			syncopation: { maxBrokenTies: 0 },
 		});
 		const solved = engine.solve(syncopatedSlots(cf.length));
 		if (!solved) {

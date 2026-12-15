@@ -1,6 +1,6 @@
 import { createRandom, RandomSource } from './random.js';
 import { KeyInfo } from './key.js';
-import { spellPitch } from './pitch.js';
+import { PitchSpelling, spellPitch } from './pitch.js';
 import { regularMelodicInterval, spelledConsonance } from './validation/student-rules.js';
 /** Shared bounded pitch search. Species supply rhythm slots and rule options.
  * Randomness belongs to a generation request. The assembled score is validated
@@ -62,6 +62,16 @@ export interface EngineOptions {
 	weakDissonance: 'none' | 'passing' | 'passing+neighbor';
 	/** Node budget before giving up (search is usually far cheaper) */
 	nodeBudget?: number;
+	/** Fourth species. Each interior downbeat is tied from the weak beat before
+	 * it, except that up to `maxBrokenTies` of them, never two in a row, may be
+	 * broken: attacked afresh on a new consonant pitch where no tie works. The
+	 * search finds a line with the fewest breaks. */
+	syncopation?: { maxBrokenTies: number };
+	/** Remember search states proved to have no completion. Defaults to on for
+	 * syncopation and off otherwise: it is exact only when a state's candidates
+	 * do not depend on random draws, and a cache hit skips the draws a visit
+	 * would make, so it would change the output of species that never need it. */
+	deadEndCache?: boolean;
 }
 
 const CONSONANT = new Set([0, 3, 4, 7, 8, 9]);
@@ -73,10 +83,28 @@ type Obligation =
 	| { kind: 'none' }
 	| { kind: 'step'; dir: 1 | -1; consonant?: boolean };
 
+/** What the rest of the search needs to know about the path so far, beyond the
+ * notes `candidatesFor()` reads directly. */
+interface PathState {
+	/** Broken fourth-species ties so far. */
+	breaks: number;
+	/** The latest downbeat was broken (fourth species). */
+	lastDownbeatBroken: boolean;
+	/** Direction of the latest melodic leap larger than a major third, else 0. */
+	leap: -1 | 0 | 1;
+}
+
 export class SpeciesEngine {
 	private scaleClasses: Set<number>;
 	private nodesVisited = 0;
 	private random: RandomSource;
+	/** Spellings by pitch and preferred letter; the key is fixed per engine. */
+	private spellings = new Map<string, PitchSpelling>();
+	/** Search states proved dead, with the most breaks still allowed when proved. */
+	private deadEnds = new Map<string, number>();
+	private breakCap = 0;
+	/** Broken ties in the last solved line. */
+	brokenTies = 0;
 
 	constructor(
 		private cf: number[],
@@ -87,44 +115,102 @@ export class SpeciesEngine {
 		this.scaleClasses = new Set(scaleDegrees.map(d => ((d % 12) + 12) % 12));
 	}
 
+	private spell(pitch: number, preferredLetter?: string): PitchSpelling {
+		const id = `${pitch}${preferredLetter ?? ''}`;
+		let spelling = this.spellings.get(id);
+		if (!spelling) {
+			spelling = spellPitch(pitch, this.options.key!, preferredLetter);
+			this.spellings.set(id, spelling);
+		}
+		return spelling;
+	}
+
 	private inScale(pitch: number): boolean {
 		return this.scaleClasses.has(((pitch % 12) + 12) % 12);
 	}
 
 	/**
 	 * Solve pitches for the slot sequence. Returns null if the search space is
-	 * exhausted (caller should retry with a different cantus firmus).
+	 * exhausted (caller should retry with a different cantus firmus). With
+	 * syncopation, searches with 0 broken ties allowed, then 1, and so on up to
+	 * the limit, so the first line found has the fewest breaks; dead ends
+	 * proved at a lower limit stay proved.
 	 */
 	solve(slots: CpSlot[]): SolvedNote[] | null {
 		this.nodesVisited = 0;
-		const assignment: SolvedNote[] = [];
-		if (this.search(slots, 0, assignment, { kind: 'none' })) {
-			return assignment;
+		this.deadEnds.clear();
+		const maxCap = this.options.syncopation?.maxBrokenTies ?? 0;
+		for (let cap = 0; cap <= maxCap; cap++) {
+			this.breakCap = cap;
+			const assignment: SolvedNote[] = [];
+			if (this.search(slots, 0, assignment, { kind: 'none' }, { breaks: 0, lastDownbeatBroken: false, leap: 0 })) {
+				this.brokenTies = cap;
+				return assignment;
+			}
+			if (this.budgetSpent()) return null;
 		}
 		return null;
+	}
+
+	private budgetSpent(): boolean {
+		return this.nodesVisited > (this.options.nodeBudget ?? 200000);
+	}
+
+	private useDeadEndCache(): boolean {
+		return this.options.deadEndCache ?? this.options.syncopation !== undefined;
 	}
 
 	private search(
 		slots: CpSlot[],
 		index: number,
 		assignment: SolvedNote[],
-		obligation: Obligation
+		obligation: Obligation,
+		path: PathState
 	): boolean {
 		if (index === slots.length) return true;
 		if (++this.nodesVisited > (this.options.nodeBudget ?? 200000)) return false;
 
+		const cache = this.useDeadEndCache();
+		const remaining = this.breakCap - path.breaks;
+		let stateKey = '';
+		if (cache) {
+			stateKey = [
+				index,
+				index > 0 ? assignment[index - 1].pitch : -1,
+				index > 1 ? assignment[index - 2].pitch : -1,
+				obligation.kind === 'none' ? 'n' : `${obligation.dir}${obligation.consonant ? 'c' : ''}`,
+				path.leap,
+				path.lastDownbeatBroken ? 1 : 0,
+			].join(',');
+			const dead = this.deadEnds.get(stateKey);
+			if (dead !== undefined && dead >= remaining) return false;
+		}
+
+		const slot = slots[index];
+		const breakable = this.options.syncopation !== undefined && Boolean(slot.mayTieFromPrev);
 		for (const candidate of this.candidatesFor(slots, index, assignment, obligation)) {
+			const broken = breakable && !candidate.tiesPrev;
+			if (broken && (remaining < 1 || path.lastDownbeatBroken)) continue;
+			const move = index > 0 && !candidate.tiesPrev ? candidate.note.pitch - assignment[index - 1].pitch : 0;
+			const next: PathState = {
+				breaks: path.breaks + (broken ? 1 : 0),
+				lastDownbeatBroken: breakable ? broken : path.lastDownbeatBroken,
+				leap: index > 0 && !candidate.tiesPrev ? (Math.abs(move) > 4 ? Math.sign(move) as -1 | 1 : 0) : path.leap,
+			};
 			assignment.push(candidate.note);
 			if (candidate.tiesPrev && index > 0) {
 				assignment[index - 1] = { ...assignment[index - 1], tiedToNext: true };
 			}
-			if (this.search(slots, index + 1, assignment, candidate.obligation)) {
+			if (this.search(slots, index + 1, assignment, candidate.obligation, next)) {
 				return true;
 			}
 			assignment.pop();
 			if (candidate.tiesPrev && index > 0) {
 				assignment[index - 1] = { ...assignment[index - 1], tiedToNext: false };
 			}
+		}
+		if (cache && !this.budgetSpent()) {
+			this.deadEnds.set(stateKey, Math.max(remaining, this.deadEnds.get(stateKey) ?? -1));
 		}
 		return false;
 	}
@@ -165,6 +251,10 @@ export class SpeciesEngine {
 			obligation.kind === 'none';
 
 		const results: { note: SolvedNote; obligation: Obligation; tiesPrev: boolean; weight: number }[] = [];
+		const attacks = this.options.student ? assignment.filter((_, i) => i === 0 || !assignment[i - 1].tiedToNext) : [];
+		const syncopated = slots.some(s => s.mustTieFromPrev);
+		const previousWeak = syncopated && slot.beatPos === 0.5 ? slots.slice(0, index).findLastIndex(s => s.beatPos === 0.5) : -1;
+		const leadingLetter = this.options.key ? 'cdefgab'[('cdefgab'.indexOf(this.options.key.key[0]) + 6) % 7] : undefined;
 
 		const consider = (pitch: number, tiesPrev: boolean): void => {
 			if (!Number.isInteger(pitch) || pitch < 0 || pitch > 87) return;
@@ -190,15 +280,14 @@ export class SpeciesEngine {
 			const consonant = CONSONANT.has(intervalMod);
 			if (this.options.student) {
 				const key = this.options.key;
-				const spelling = key ? spellPitch(pitch, key, this.options.minor && index === slots.length - 2 ? 'cdefgab'[('cdefgab'.indexOf(key.key[0]) + 6) % 7] : undefined) : undefined;
-				if (key && spelling && consonant && !spelledConsonance(spelling, spellPitch(cfPitch, key))) return;
-				if (key && spelling && prev && !regularMelodicInterval(spellPitch(prev.pitch, key, this.options.minor && isFinal ? 'cdefgab'[('cdefgab'.indexOf(key.key[0]) + 6) % 7] : undefined), spelling)) return;
+				const spelling = key ? this.spell(pitch, this.options.minor && index === slots.length - 2 ? leadingLetter : undefined) : undefined;
+				if (key && spelling && consonant && !spelledConsonance(spelling, this.spell(cfPitch))) return;
+				if (key && spelling && prev && !regularMelodicInterval(this.spell(prev.pitch, this.options.minor && isFinal ? leadingLetter : undefined), spelling)) return;
 				if (prev && prevSlot) {
 					const cpMove = pitch - prev.pitch;
 					const cfMove = cfPitch - this.cf[prevSlot.cfIndex];
 					if ([0,7].includes(intervalMod) && cpMove !== 0 && Math.sign(cpMove) === Math.sign(cfMove)) return;
 					if (isFinal && Math.sign(cpMove) === Math.sign(this.cf.at(-1)! - this.cf.at(-2)!)) return;
-					const attacks = assignment.filter((_, i) => i === 0 || !assignment[i - 1].tiedToNext);
 					if (!tiesPrev && attacks.length >= 2) {
 						const leap = attacks.at(-1)!.pitch - attacks.at(-2)!.pitch;
 						if (Math.abs(leap) > 4 && (Math.abs(cpMove) < 1 || Math.abs(cpMove) > 2 || Math.sign(cpMove) === Math.sign(leap))) return;
@@ -206,10 +295,8 @@ export class SpeciesEngine {
 				}
 				if (this.options.weakDissonance === 'passing+neighbor' && slot.beatPos === 0.5 && !consonant) return;
 				if (slot.mustTieFromPrev && slot.mustSuspend && intervalMod !== 10) return;
-				if (slots.some(s => s.mustTieFromPrev) && slot.beatPos === 0.5 && [0,7].includes(intervalMod)) {
-					const before = slots.slice(0,index).findLastIndex(s => s.beatPos === 0.5);
-					if (before >= 0 && Math.abs(assignment[before].pitch - this.cf[slots[before].cfIndex]) % 12 === intervalMod) return;
-				}
+				if (previousWeak >= 0 && [0,7].includes(intervalMod) &&
+					Math.abs(assignment[previousWeak].pitch - this.cf[slots[previousWeak].cfIndex]) % 12 === intervalMod) return;
 			}
 			if (obligation.kind === 'step' && obligation.consonant && !consonant) return;
 			let nextObligation: Obligation = { kind: 'none' };
