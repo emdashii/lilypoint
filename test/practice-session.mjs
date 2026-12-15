@@ -43,4 +43,24 @@ for(const mutate of [s=>s.schemaVersion++,s=>s.exercises[0].score.upper[1].tied=
 deny=true;const changed=structuredClone(plan);changed.exercises[0].notes='Export this change';
 assert.throws(()=>saved.save(changed),/Export/);assert.equal(raw,before);assert.deepEqual(saved.value,plan);assert.deepEqual(JSON.parse(saved.export()),changed);
 const corrupt=new PracticeSessionStore(()=>({getItem:()=>'{broken',setItem:()=>assert.fail('corrupt storage stays intact')}));assert.throws(()=>corrupt.save(plan));assert.equal(corrupt.export(),'{broken');
+{
+  let shared=null;const tabs=()=>({getItem:()=>shared,setItem:(_,value)=>{shared=value;}});
+  const one=new PracticeSessionStore(tabs),two=new PracticeSessionStore(tabs);
+  const a=structuredClone(one.value);a.exercises.push(sessionExercise(first,'tab one A'));one.save(a);
+  const b=structuredClone(two.value);b.exercises.push(sessionExercise(second,'tab two B'));two.save(b);
+  assert.deepEqual(parseSession(shared).exercises.map(e=>e.name),['tab one A','tab two B'],'the second tab keeps the first tab\'s exercise');
+  assert.deepEqual(two.value.exercises.map(e=>e.name),['tab one A','tab two B'],'the saving tab gets the merged session');
+  const progress=structuredClone(one.value);progress.progress.ticks=1024;one.save(progress);
+  assert.deepEqual(parseSession(shared).exercises.map(e=>e.name),['tab one A','tab two B'],'a periodic progress save from a stale tab keeps exercises it has not seen');
+  assert.equal(parseSession(shared).progress.ticks,1024);
+  const edited=structuredClone(two.value);edited.exercises[1].notes='slow';edited.exercises.splice(0,1);edited.progress={index:0,repetition:0,ticks:0,complete:false};two.save(edited);
+  const stale=structuredClone(one.value);stale.exercises[0].tempo=120;one.save(stale);
+  const merged=parseSession(shared);
+  assert.deepEqual(merged.exercises.map(e=>[e.name,e.notes]),[['tab two B','slow']],'a stale tab does not bring back a removed exercise');
+  const added=structuredClone(one.value);added.exercises.push(sessionExercise(first,'tab one C'));added.progress={index:1,repetition:0,ticks:1024,complete:false};
+  const moved=structuredClone(two.value);moved.exercises.push(sessionExercise(second,'tab two D'));two.save(moved);one.save(added);
+  const latest=parseSession(shared);assert.deepEqual(latest.exercises.map(e=>e.name),['tab two B','tab two D','tab one C']);
+  assert.equal(latest.exercises[latest.progress.index].name,'tab one C','progress keeps pointing at the same exercise');
+  shared='{broken';assert.throws(()=>two.save(two.value),/could not/i);assert.equal(shared,'{broken','damaged storage written by another tab is not overwritten');
+}
 console.log('Session snapshots, measure ranges, progress, repetitions, MIDI notes/ties/timing and atomic recovery passed.');

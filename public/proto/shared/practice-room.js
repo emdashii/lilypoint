@@ -2,7 +2,7 @@ import { KEYS, MODES, SPECIES, defaultSpec, randomSeed, speciesInfo, downloadTex
 import { $, el, setup, status, button, pills, draw, exportScore, downloadLilyPond, downloadMidi, generatePhrase as generate, Piano, transportOptions } from './studio.js';
 import { parseScore, scoreQuery, CLEFS } from './collection.js';
 import { mountCollection } from './collection-ui.js';
-import { PracticeSessionStore, sessionExercise, exerciseResult, exerciseBounds, advance, parseSession } from './practice-session.js';
+import { PracticeSessionStore, SESSION_KEY, sessionExercise, exerciseResult, exerciseBounds, advance, parseSession } from './practice-session.js';
 setup();
 const lessons=[
   {title:'Ten-minute warm-up',description:'Four short phrases. First and second species, major then minor, in one key.',species:[1,2],keys:['C'],modes:['major','minor'],time:'4/4',bars:4,pattern:[{species:1,mode:'major'},{species:2,mode:'major'},{species:1,mode:'minor'},{species:2,mode:'minor'}],guide:'First species, then second. Repeat in minor.'},
@@ -20,7 +20,7 @@ const sessionStore=new PracticeSessionStore(()=>localStorage);let plan=sessionSt
 const sessionNotice=el('p',{role:'status'}),queue=el('div',{id:'practice-session-queue'});
 const sessionImport=el('input',{type:'file',accept:'.json,application/json',hidden:true,onchange:async()=>{
   if(!sessionImport.files[0])return;
-  try{const imported=parseSession(await sessionImport.files[0].text());sessionStore.save(imported);piano.stop();plan=imported;sessionNotice.textContent='Session imported.';renderPlan();if(deliberate)startSession();}
+  try{const imported=parseSession(await sessionImport.files[0].text());sessionStore.save(imported);piano.stop();plan=structuredClone(sessionStore.value);sessionNotice.textContent='Session imported.';renderPlan();if(deliberate)startSession();}
   catch(e){sessionNotice.textContent=`Import failed: ${e.message}`;}sessionImport.value='';
 }});
 const sessionPanel=el('section',{class:'library','aria-label':'Practice session'},el('h2',{},'Practice session'),queue,
@@ -32,7 +32,17 @@ const library=mountCollection($('home'),{onPractice:openSaved,onAddToSession:sco
   captureProgress();piano.stop();plan.exercises.push(...score.results.map((r,i)=>sessionExercise(r,(score.results.length>1?`${score.name} · ${i+1}`:score.name).slice(0,100))));
   persistSession();renderPlan();if(deliberate)startSession();status(`Added “${score.name}” to the session.`);
 }});
-function persistSession(){try{sessionStore.save(plan);sessionNotice.textContent='Session saved on this device.';}catch(e){sessionNotice.textContent=e.message;}}
+let mergedAt=0;
+function persistSession(){try{const merged=sessionStore.save(plan);if(Date.now()-mergedAt>3000)sessionNotice.textContent='Session saved on this device.';if(merged)adoptStored();}catch(e){sessionNotice.textContent=e.message;}}
+/** Another tab changed the session. Take the stored copy, keeping this tab's progress object so running playback keeps updating it. */
+function adoptStored(){
+  const before=plan.exercises.map(e=>e.id).join(),next=structuredClone(sessionStore.value);
+  plan.exercises=next.exercises;plan.settings=next.settings;Object.assign(plan.progress,next.progress);renderPlan();
+  if(before===plan.exercises.map(e=>e.id).join())return;
+  mergedAt=Date.now();sessionNotice.textContent='This session changed in another tab. It now has both tabs’ exercises.';
+  if(deliberate)startSession();
+}
+addEventListener('storage',e=>{if(e.key===SESSION_KEY&&!deliberate&&sessionStore.reload())adoptStored();});
 function resetProgress(){plan.progress={index:0,repetition:0,ticks:plan.exercises[0]?exerciseBounds(plan.exercises[0]).startTicks:0,complete:false};}
 function renderPlan(){
   queue.replaceChildren(...plan.exercises.map((ex,i)=>{
@@ -163,8 +173,9 @@ function collection(){
   items.forEach(it=>{const on=kept.some(r=>r.id===it.result.id);it.keepButton.textContent=on?'✓ Kept':'+ Keep';it.keepButton.setAttribute('aria-pressed',on);});
 }
 function revise(it,change){
-  piano.stop();const old=it.result, replacement=generate({...old.spec,...change});
-  it.result=replacement;it.visual=draw(it.score,[it.result],80,undefined,true);it.playButton.dataset.id=String(it.result.id);describeItem(it);collection();
+  let replacement;
+  try { replacement=generate({...it.result.spec,...change}); } catch { status('Could not write another version of this exercise. Try ↻ Reroll again.'); return; }
+  piano.stop();it.result=replacement;it.visual=draw(it.score,[it.result],80,undefined,true);it.playButton.dataset.id=String(it.result.id);describeItem(it);collection();
 }
 function reroll(it){revise(it,{seed:randomSeed()});}
 function describeItem(it){const s=it.result.spec;it.info.textContent=`${s.key} ${s.mode} · ${speciesInfo(s.species).short} · ${s.measures} bars · ${s.time}`;it.score.setAttribute('aria-label',`${speciesInfo(s.species).name}, ${s.key} ${s.mode}, ${s.measures} bars in ${s.time}`);}

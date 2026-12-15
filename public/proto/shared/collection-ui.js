@@ -1,4 +1,4 @@
-import { Collection, parseScore, scoreQuery } from './collection.js';
+import { Collection, COLLECTION_KEY, parseScore, scoreQuery } from './collection.js';
 import { el } from './ui.js';
 import { downloadText } from './core.js';
 
@@ -23,6 +23,7 @@ export function mountCollection(parent,{onPractice,onWrite,onAddToSession}={}) {
         el('button',{'aria-label':`Delete ${entry.name}`,onclick:()=>run(()=>{store.remove(entry.id);notice.textContent=`Deleted “${entry.name}”.`;})},'Delete')))));
     if(!store.data.entries.length)rows.append(el('p',{},'No saved scores. Save an exercise or a sheet to return to it here.'));
   }
+  addEventListener('storage',e=>{if(e.key===COLLECTION_KEY&&store.reload())render();});
   notice.textContent=store.error;render();
   return {store,save(results,meta){run(()=>{store.add(results,meta);notice.textContent=`Saved “${meta.name}”.`;});},render};
 }

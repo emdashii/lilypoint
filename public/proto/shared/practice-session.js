@@ -1,4 +1,4 @@
-import { SCHEMA_VERSION, envelope, integer, text, snapshot, restore } from './collection.js';
+import { SCHEMA_VERSION, envelope, integer, text, snapshot, restore, mergeEntries } from './collection.js';
 
 export const SESSION_KEY='lilypoint-practice-session-v1';
 export function emptySession(){return {kind:'session',schemaVersion:SCHEMA_VERSION,exercises:[],progress:{index:0,repetition:0,ticks:0,complete:false},settings:{hands:'both',countin:true,loop:false}};}
@@ -35,18 +35,47 @@ export function advance(session){
   else {p.complete=true;p.ticks=exerciseBounds(ex).endTicks;return false;}
   p.ticks=exerciseBounds(session.exercises[p.index]).startTicks;return true;
 }
+function startOf(exercises){return {index:0,repetition:0,ticks:exercises[0]?exerciseBounds(exercises[0]).startTicks:0,complete:false};}
+/**
+ * Apply this tab's session changes since `base` to the session another tab
+ * stored (`theirs`). Exercises merge by ID; progress and settings come from
+ * whichever side changed them, and progress follows its exercise by ID.
+ */
+export function mergeSession(base,ours,theirs){
+  const changed=key=>JSON.stringify(ours[key])!==JSON.stringify(base[key]);
+  const exercises=mergeEntries(base.exercises,ours.exercises,theirs.exercises);
+  const source=changed('progress')?ours:theirs,index=exercises.findIndex(e=>e.id===source.exercises[source.progress.index]?.id);
+  const merged={...theirs,exercises,settings:changed('settings')?ours.settings:theirs.settings,progress:index>=0?{...source.progress,index}:startOf(exercises)};
+  try{return parseSession(merged);}catch{return parseSession({...merged,progress:startOf(exercises)});}
+}
 export class PracticeSessionStore {
   constructor(storage){
     this.storage=storage;this.value=emptySession();this.error='';this.raw=null;
     try{this.raw=storage().getItem(SESSION_KEY);if(this.raw)this.value=parseSession(this.raw);}
     catch(e){this.locked=true;this.error=`Session could not load: ${e.message} Export the stored file for recovery.`;}
   }
+  /** Take a session another tab stored. Returns true when there was one to take. */
+  reload(){
+    if(this.locked)return false;
+    try{const raw=this.storage().getItem(SESSION_KEY);if(!raw||raw===this.raw)return false;this.value=parseSession(raw);this.raw=raw;return true;}catch{return false;}
+  }
+  /** Save, keeping changes another tab stored meanwhile. Returns true when the saved session includes such changes; read them from `value`. */
   save(value){
-    const raw=JSON.stringify(value);this.pending=raw;
+    let next=value;this.pending=JSON.stringify(value);
     if(this.locked)throw new Error(this.error);
+    let stored;
+    try{stored=this.storage().getItem(SESSION_KEY);}catch{throw new Error('Session progress could not save on this device. Export the session to keep it.');}
+    const merging=Boolean(stored&&stored!==this.raw);
+    if(merging){
+      let theirs;
+      try{theirs=parseSession(stored);}catch(e){throw new Error(`Session progress could not save: another tab left the stored session unreadable (${e.message}). Export the session to keep it.`);}
+      next=mergeSession(this.raw?JSON.parse(this.raw):emptySession(),value,theirs);this.pending=JSON.stringify(next);
+    }
+    const raw=JSON.stringify(next);
     try{this.storage().setItem(SESSION_KEY,raw);}catch{throw new Error('Session progress could not save on this device. Export the session to keep it.');}
     this.value=JSON.parse(raw);this.raw=raw;this.pending=null;
+    return merging;
   }
-  import(raw){const value=parseSession(raw);this.save(value);return value;}
+  import(raw){const value=parseSession(raw);this.save(value);return this.value;}
   export(){return this.locked&&this.raw?this.raw:this.pending||JSON.stringify(this.value,null,2);}
 }

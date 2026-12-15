@@ -6,7 +6,7 @@
 	"type": "module",
 	"scripts": {
 		"test": "bun test",
-		"test:built": "bun test/proto-generation.mjs && bun test/proto-score-state.mjs && bun test/proto-smoke.mjs && bun test/site-static.mjs && bun test/exercise-audit.mjs && bun test/practice-collection.mjs && bun test/practice-session.mjs",
+		"test:built": "bun test/proto-generation.mjs && bun test/proto-score-state.mjs && bun test/proto-smoke.mjs && bun test/site-static.mjs && bun test/exercise-audit.mjs && bun test/practice-collection.mjs && bun test/practice-session.mjs && bun test/abc-playback.mjs",
 		"test:all": "bun run typecheck && bun test && bun run build && bun run test:built",
 		"build": "bun run build:bundle && bun run build:web && bun run build:copy",
 		"build:bundle": "bun build src/main.ts --target=node --outdir=dist --sourcemap=external",
@@ -20,6 +20,7 @@
 	"license": "GPL-3.0-only",
 	"devDependencies": {
 		"@types/bun": "^1.3.0",
+		"abcjs": "6.7.0",
 		"copyfiles": "^2.4.1",
 		"typescript": "^5.9.2"
 	}

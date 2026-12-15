@@ -52,10 +52,15 @@ export function splitIntoMeasures(events, barTicks) {
 	return measures;
 }
 
-/** Key signature as a map letter -> accidental, e.g. {f: 1, c: 1}. */
+/**
+ * Key signature as a map letter -> accidental, e.g. {f: 1, c: 1}.
+ * Notation formats stop at seven sharps or flats, so a theoretical signature
+ * (D-flat minor's B double flat) is written with single accidentals and the
+ * double accidental is marked on each note instead.
+ */
 export function keySignatureMap(keyInfo) {
 	const map = {};
-	for (const token of keyInfo.notes) {
+	for (const token of keyInfo.notes.map(n => n.replace(/(is|es)\1$/, '$1'))) {
 		const rest = token.slice(1);
 		map[token[0]] = rest.startsWith('is') ? rest.length / 2 : -rest.length / 2;
 	}
@@ -64,7 +69,7 @@ export function keySignatureMap(keyInfo) {
 export function keyFifths(keyInfo) {
 	const map = keySignatureMap(keyInfo);
 	const n = Object.values(map).reduce((sum, a) => sum + Math.abs(a), 0);
-	return Math.max(-7, Math.min(7, keyInfo.type === 'es' ? -n : n));
+	return keyInfo.type === 'es' ? -n : n;
 }
 
 /**
@@ -130,7 +135,10 @@ function abcMeasure(measure, beamTicks) {
 	}
 	return out;
 }
-export function abcKey(spec) { return spec.key + (spec.mode === 'minor' ? 'm' : ''); }
+const ABC_MAJOR = ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#'];
+const ABC_MINOR = ['Abm', 'Ebm', 'Bbm', 'Fm', 'Cm', 'Gm', 'Dm', 'Am', 'Em', 'Bm', 'F#m', 'C#m', 'G#m', 'D#m', 'A#m'];
+/** The ABC key whose signature matches keySignatureMap. abcjs cannot read K:Dbm, so D-flat minor is written K:Abm with marked B double flats. */
+export function abcKey(result) { return (result.spec.mode === 'minor' ? ABC_MINOR : ABC_MAJOR)[keyFifths(result.keyInfo) + 7]; }
 
 /**
  * ABC for abcjs (and Verovio's ABC importer). Both voices share the bar
@@ -144,13 +152,13 @@ export function toABC(results, meta = {}) {
 	let head = 'X:1\n';
 	if (meta.title) head += 'T:' + meta.title + '\n';
 	if (meta.composer) head += 'C:' + meta.composer + '\n';
-	head += 'M:' + first.time + '\nL:1/128\nQ:1/4=' + (first.tempo || meta.tempo || 80) + '\n%%score (1 2)\nK:' + abcKey(first) + '\n';
+	head += 'M:' + first.time + '\nL:1/128\nQ:1/4=' + (first.tempo || meta.tempo || 80) + '\n%%score (1 2)\nK:' + abcKey(results[0]) + '\n';
 	const voices = { upper: '', lower: '' };
 	let barCount = 0;
 	results.forEach((r, ri) => {
 		const layout = layoutPhrase(r);
 		const previous = results[ri-1]?.spec;
-		const change = previous ? (abcKey(previous)!==abcKey(r.spec) ? '[K:' + abcKey(r.spec) + ']' : '') + (previous.time!==r.spec.time ? '[M:' + r.spec.time + ']' : '') : '';
+		const change = previous ? (abcKey(results[ri-1])!==abcKey(r) ? '[K:' + abcKey(r) + ']' : '') + (previous.time!==r.spec.time ? '[M:' + r.spec.time + ']' : '') : '';
 		const tempoChange = previous && (r.spec.tempo || meta.tempo || 80)!==(previous.tempo || meta.tempo || 80) ? '[Q:1/4='+(r.spec.tempo || meta.tempo || 80)+']' : '';
 		for (const v of ['upper', 'lower']) {
 			const clef=r.spec[v+'Clef']||'treble',previousClef=previous?.[v+'Clef']||'treble';

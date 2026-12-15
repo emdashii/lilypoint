@@ -32,4 +32,20 @@ assert.deepEqual(other.data,parseCollection(original));other.import(original);as
 const corrupt=new Collection(()=>({getItem:()=>'{broken',setItem:()=>assert.fail('must not overwrite corrupt storage')}));
 assert.throws(()=>corrupt.add([result],{name:'New'}));assert.equal(corrupt.export(),'{broken');
 const denied=new Collection(()=>{throw new Error('denied');});assert.throws(()=>denied.add([result],{name:'Offline'}));assert.ok(denied.export());
+{
+  let shared=null;const tabs=()=>({getItem:()=>shared,setItem:(_,value)=>{shared=value;}});
+  const one=new Collection(tabs),two=new Collection(tabs);
+  one.add([result],{name:'tab one A'});two.add([result],{name:'tab two B'});
+  assert.deepEqual(parseCollection(shared).entries.map(e=>e.name),['tab one A','tab two B'],'the second tab keeps the first tab\'s save');
+  assert.deepEqual(two.data.entries.map(e=>e.name),['tab one A','tab two B'],'the saving tab shows both saves');
+  one.remove(one.data.entries[0].id);
+  assert.deepEqual(parseCollection(shared).entries.map(e=>e.name),['tab two B'],'a stale tab deletes only its own choice');
+  two.add([result],{name:'tab two C'});
+  assert.deepEqual(parseCollection(shared).entries.map(e=>e.name),['tab two B','tab two C'],'a stale tab does not bring back a deletion');
+  const three=new Collection(tabs);one.import(JSON.stringify({kind:'collection',schemaVersion:1,entries:[{...JSON.parse(shared).entries[0],id:'imported'}]}));
+  assert.deepEqual(parseCollection(shared).entries.map(e=>e.id).at(-1),'imported');assert.equal(parseCollection(shared).entries.length,3,'import merges with the stored collection');
+  three.add([result],{name:'tab three'});assert.equal(parseCollection(shared).entries.length,4);
+  shared='{broken';assert.throws(()=>two.add([result],{name:'lost'}),/could not/i);assert.equal(shared,'{broken','damaged storage written by another tab is not overwritten');
+  assert.equal(JSON.parse(two.export()).entries.at(-1).name,'lost','the refused save can still be exported');
+}
 console.log('Exact collection snapshots, exports, atomic imports, quota and corrupt-storage recovery passed.');

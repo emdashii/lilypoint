@@ -32,6 +32,21 @@ export function defaultSpec(over = {}) {
 	return { key: 'C', mode: 'major', species: 1, measures: 4, time: '4/4', seed: randomSeed(), ...over };
 }
 
+const SETTING_DEFAULTS = { key: 'C', mode: 'major', species: 1, measures: 4, time: '4/4' };
+const SETTING_NAMES = { key: 'key', mode: 'mode', species: 'species', measures: 'number of bars', time: 'meter', seed: 'seed' };
+/** Replace settings lilypoint cannot write with defaults. `invalid` names the replaced settings. */
+export function checkSpec(spec) {
+	const ok = {
+		key: KEYS.includes(spec.key), mode: MODES.includes(spec.mode), time: TIME_SIGS.includes(spec.time),
+		species: Number.isInteger(spec.species) && spec.species >= 1 && spec.species <= 5,
+		measures: Number.isInteger(spec.measures) && spec.measures >= 1 && spec.measures <= 64,
+		seed: Number.isSafeInteger(spec.seed),
+	};
+	const fixed = { ...spec, tempo: normalizeTempo(spec.tempo) }, invalid = [];
+	for (const field of Object.keys(ok)) if (!ok[field]) { invalid.push(SETTING_NAMES[field]); fixed[field] = field === 'seed' ? randomSeed() : SETTING_DEFAULTS[field]; }
+	return { spec: fixed, invalid };
+}
+
 let nextId = 1;
 
 /**
