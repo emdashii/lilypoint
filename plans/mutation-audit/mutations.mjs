@@ -39,6 +39,8 @@ export const generator = [
 	m('R2', 'Rhythm: fourth species without the cadential suspension', [EN, 'mustSuspend: i === cfLength - 2 });', 'mustSuspend: false });']),
 	m('R3', 'Rhythm: fourth species breaks ties without limit', [EN, 'if (broken && (remaining < 1 || path.lastDownbeatBroken)) continue;', 'if (broken && remaining < -99) continue;']),
 	m('R5', 'Rhythm: fourth species may break the tie into the cadence bar', [EN, 'mustTieFromPrev: i >= cfLength - 3,', 'mustTieFromPrev: i === cfLength - 2,']),
+	m('R6', 'Rhythm: fourth species may outline a tritone or seventh around a broken tie', [EN, 'if (afterBreak && outlinesDissonance(', 'if (false && afterBreak && outlinesDissonance(']),
+	m('R7', 'Rhythm: fourth species allows broken ties from the first cantus attempt', [WP, 'const STRICT_SYNCOPATION_ATTEMPTS = 25;', 'const STRICT_SYNCOPATION_ATTEMPTS = 0;']),
 	m('R4', 'Rhythm: fourth species without the opening rest (first bar on the downbeat)', [EN, 'if (i > 0) slots.push({ cfIndex: i, beatPos: 0, relLyDur: 2, mayTieFromPrev', 'slots.push({ cfIndex: i, beatPos: 0, relLyDur: 2, mayTieFromPrev']),
 
 	m('R5', 'Rhythm: florid quarter-note template written as eighths', [EN, '[{ beatPos: 0, relLyDur: 4 }, { beatPos: 0.25, relLyDur: 4 }, { beatPos: 0.5, relLyDur: 4 }, { beatPos: 0.75, relLyDur: 4 }],', '[{ beatPos: 0, relLyDur: 8 }, { beatPos: 0.125, relLyDur: 8 }, { beatPos: 0.25, relLyDur: 8 }, { beatPos: 0.375, relLyDur: 8 }, { beatPos: 0.5, relLyDur: 8 }, { beatPos: 0.625, relLyDur: 8 }, { beatPos: 0.75, relLyDur: 8 }, { beatPos: 0.875, relLyDur: 8 }],']),
@@ -63,6 +65,8 @@ export const generator = [
 	m('W1+R1', 'Gate off and florid rhythm uses only halves', GATE_OFF, [EN, ': templates[Math.floor(random() * templates.length)];', ': templates[0];']),
 	m('W1+R2', 'Gate off and no fourth-species cadential suspension', GATE_OFF, [EN, 'mustSuspend: i === cfLength - 2 });', 'mustSuspend: false });']),
 	m('W1+R3', 'Gate off and fourth species breaks ties without limit', GATE_OFF, [EN, 'if (broken && (remaining < 1 || path.lastDownbeatBroken)) continue;', 'if (broken && remaining < -99) continue;']),
+	m('W1+R5', 'Gate off and fourth species may break the tie into the cadence bar', GATE_OFF, [EN, 'mustTieFromPrev: i >= cfLength - 3,', 'mustTieFromPrev: i === cfLength - 2,']),
+	m('W1+R6', 'Gate off and fourth species may outline a tritone or seventh around a broken tie', GATE_OFF, [EN, 'if (afterBreak && outlinesDissonance(', 'if (false && afterBreak && outlinesDissonance(']),
 	m('W1+E10', 'Gate off and species-2 dissonances may turn back', GATE_OFF, [EN, "nextObligation = { kind: 'step', dir };", "nextObligation = { kind: 'step', dir: (-dir as 1 | -1) };"]),
 
 	m('A1', 'App: MIDI number off by one semitone', [CORE, 'midi: rest ? null : pitch + 21', 'midi: rest ? null : pitch + 20']),
