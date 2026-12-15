@@ -1,5 +1,5 @@
 import { toABC, layoutPhrase } from './notation.js';
-import { toLilyPond, downloadText, safeFilename, generate, normalizeTempo } from './core.js';
+import { toLilyPond, downloadText, safeFilename, generate, normalizeTempo, checkSpec, defaultSpec, describe } from './core.js';
 import { downloadPdf, printSvgs } from './pdf.js';
 import { midiBytes } from './midi.js';
 import { el, initTheme, themeButton } from './ui.js';
@@ -9,8 +9,28 @@ export function generatePhrase(spec) {
   let seed=Number(spec.seed);
   for(let attempt=0;attempt<6;attempt++,seed=seed%2147483646+1) {
     try { const result=generate({...spec,seed}); result.requestedSeed=Number(spec.seed); return result; }
-    catch(e) { if(attempt===5||!e.message.includes('Cantus firmus search exhausted'))throw e; }
+    catch(e) { if(attempt===5||!/Cantus firmus search exhausted|No valid .* counterpoint found/.test(e.message))throw e; }
   }
+}
+/**
+ * Open phrase `index` of a link. Invalid settings become defaults; settings
+ * that cannot be written fall back to four bars, then first species, then a
+ * default phrase. `notice` says what changed and is empty when nothing did.
+ */
+export function linkedPhrase(link, index) {
+  const label=`Phrase ${index+1}`,{spec,invalid}=checkSpec(link);
+  const settings=c=>JSON.stringify({...c,seed:0});
+  const candidates=[spec,{...spec,measures:Math.min(spec.measures,4)},{...spec,species:1,measures:4},defaultSpec({tempo:spec.tempo})].filter((c,i,all)=>all.findIndex(o=>settings(o)===settings(c))===i);
+  let error;
+  for(const [i,candidate] of candidates.entries()) {
+    try {
+      const result=generatePhrase(candidate);
+      const notice=invalid.length?`${label}’s link had an invalid ${invalid.join(', ')}. Opened ${describe(result.spec)} instead.`
+        :i?`${label} could not be written as ${describe(spec)}. Opened ${describe(result.spec)} instead.`:'';
+      return {result,notice};
+    } catch(e) { error=e; }
+  }
+  return {result:null,notice:`${label} could not be written: ${error.message}`};
 }
 export function setup() { initTheme(); $('theme').replaceWith(themeButton()); }
 export function status(text) { $('status').textContent = text; }

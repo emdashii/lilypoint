@@ -75,16 +75,48 @@ export function parseCollection(raw) {
   }
   return clone(value);
 }
+/**
+ * Another tab may have saved since this one last read storage. Apply this
+ * tab's changes (entries added, edited or removed since `base`) to what is
+ * stored now (`theirs`), so neither tab's saves are lost.
+ */
+export function mergeEntries(base,ours,theirs) {
+  const json=JSON.stringify,byId=list=>new Map(list.map(e=>[e.id,e])),b=byId(base),o=byId(ours),t=byId(theirs);
+  const keep=id=>o.has(id)&&(!b.has(id)||t.has(id))||!o.has(id)&&t.has(id)&&!b.has(id);
+  const value=id=>o.has(id)&&(!b.has(id)||json(o.get(id))!==json(b.get(id)))?o.get(id):t.get(id)??o.get(id);
+  const shared=list=>list.map(e=>e.id).filter(id=>b.has(id)&&o.has(id));
+  const reordered=json(shared(base))!==json(shared(ours));
+  const ids=[...new Set([...(reordered?ours:theirs).map(e=>e.id),...ours.map(e=>e.id),...theirs.map(e=>e.id)])];
+  return ids.filter(keep).map(value);
+}
+const emptyCollection=()=>({kind:'collection',schemaVersion:SCHEMA_VERSION,entries:[]});
 export class Collection {
   constructor(storage) {
-    this.storage=storage;this.data={kind:'collection',schemaVersion:SCHEMA_VERSION,entries:[]};this.error='';this.backup=null;
+    this.storage=storage;this.data=emptyCollection();this.error='';this.backup=null;this.raw=null;
     try {this.raw=storage().getItem(COLLECTION_KEY);if(this.raw)this.data=parseCollection(this.raw);}
     catch(e){this.error=`Collection could not load: ${e.message} Export a backup before recovering it.`;this.locked=true;this.backup=this.raw;}
   }
+  /** Show saves made in another tab. Returns true when the stored collection changed. */
+  reload() {
+    if(this.locked)return false;
+    try {const raw=this.storage().getItem(COLLECTION_KEY);if(!raw||raw===this.raw)return false;this.data=parseCollection(raw);this.raw=raw;this.error='';return true;}
+    catch(e){this.error=`Another tab changed the saved collection and it could not be read: ${e.message}`;return false;}
+  }
   write(next) {
+    const refuse=(message,proposed=next)=>{this.backup=JSON.stringify(proposed);throw new Error(message);};
     if(next.entries.length>1000)throw new Error('The collection is full. Export a backup, then delete a score to make room.');
+    if(this.locked){this.backup=this.raw||JSON.stringify(next);throw new Error(this.error);}
+    let stored;
+    try {stored=this.storage().getItem(COLLECTION_KEY);}
+    catch {refuse('Could not save on this device. Export a backup to keep this change.');}
+    if(stored&&stored!==this.raw){
+      let theirs;
+      try {theirs=parseCollection(stored);}
+      catch(e){refuse(`Could not save: another tab left the saved collection unreadable (${e.message}). Export a backup to keep this change.`);}
+      next={...next,entries:mergeEntries(this.data.entries,next.entries,theirs.entries)};
+      if(next.entries.length>1000)refuse('The collection is full. Export a backup, then delete a score to make room.',next);
+    }
     const raw=JSON.stringify(next);
-    if(this.locked){this.backup=this.raw||raw;throw new Error(this.error);}
     try {this.storage().setItem(COLLECTION_KEY,raw);}
     catch {this.backup=raw;throw new Error('Could not save on this device. Export a backup to keep this change.');}
     this.data=next;this.raw=raw;this.backup=null;this.error='';

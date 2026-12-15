@@ -1,5 +1,5 @@
-import { KEYS, MODES, SPECIES, TIME_SIGS, defaultSpec, randomSeed, speciesInfo, readUrlState, encodeSpecs, decodeSpecs, normalizeTempo } from './core.js';
-import { $, el, setup, status, button, pills, draw, exportScore, downloadMidi, downloadLilyPond, generatePhrase as generate, Piano, transportOptions, wireTransport } from './studio.js';
+import { KEYS, MODES, SPECIES, TIME_SIGS, defaultSpec, randomSeed, speciesInfo, describe, readUrlState, encodeSpecs, decodeSpecs, normalizeTempo } from './core.js';
+import { $, el, setup, status, button, pills, draw, exportScore, downloadMidi, downloadLilyPond, generatePhrase as generate, linkedPhrase, Piano, transportOptions, wireTransport } from './studio.js';
 import { parseScore, scoreFile, scoreQuery } from './collection.js';
 import { mountCollection } from './collection-ui.js';
 setup();
@@ -17,7 +17,9 @@ if(!state.params.has('p')) {
     if(saved){state.params=new URLSearchParams(saved);state.specs=decodeSpecs(state.params.get('p'));}
   } catch {}
 }
-let results=exact?(exact.results||[]):(state.params.has('p')?state.specs:[defaultSpec({key:'D',mode:'minor',species:1}),defaultSpec({key:'D',mode:'minor',species:2}),defaultSpec({key:'D',mode:'minor',species:3})]).map(s=>generate({tempo:80,...s}));
+const notices=[];
+let results=exact?(exact.results||[]):(state.params.has('p')?state.specs:[defaultSpec({key:'D',mode:'minor',species:1}),defaultSpec({key:'D',mode:'minor',species:2}),defaultSpec({key:'D',mode:'minor',species:3})])
+  .map((spec,i)=>{const {result,notice}=linkedPhrase(spec,i);if(notice)notices.push(notice);return result;}).filter(Boolean);
 let selected=Math.max(0,Math.min(results.length-1,Number(state.params.get('selected'))||0)), visuals=[], dragged=null;
 $('title').value=exact?.name??state.params.get('title')??'A little counterpoint';
 $('composer').value=exact?.composer??state.params.get('composer')??'Studies for two voices';
@@ -47,13 +49,17 @@ function list() {
   $('phrases').replaceChildren(...results.map((r,i)=>{
     const row=el('div',{class:'phrase-row'+(i===selected?' selected':''),draggable:true},
       el('button',{class:'select-phrase',onclick:()=>{ select(i); $('sheet').children[i].scrollIntoView({block:'center',behavior:'smooth'}); }},`${String(i+1).padStart(2,'0')}  ${speciesInfo(r.spec.species).name}`,el('small',{},`${r.spec.key} ${r.spec.mode} · ${r.spec.measures} bars · ${r.spec.time}`)),
-      el('div',{class:'row-tools'},el('button',{'aria-label':`Reroll phrase ${i+1}`,onclick:()=>{ selected=i; update({seed:randomSeed()}); }},'↻'),el('button',{'aria-label':`Remove phrase ${i+1}`,onclick:()=>{ piano.stop(); results.splice(i,1); selected=Math.max(0,Math.min(selected,results.length-1)); render(); }},'×'),el('button',{'aria-label':`Move phrase ${i+1} up`,disabled:i===0,onclick:()=>move(i,i-1)},'↑')));
+      el('div',{class:'row-tools'},el('button',{'aria-label':`Reroll phrase ${i+1}`,onclick:()=>update({seed:randomSeed()},i)},'↻'),el('button',{'aria-label':`Remove phrase ${i+1}`,onclick:()=>{ piano.stop(); results.splice(i,1); selected=Math.max(0,Math.min(selected,results.length-1)); render(); }},'×'),el('button',{'aria-label':`Move phrase ${i+1} up`,disabled:i===0,onclick:()=>move(i,i-1)},'↑')));
     row.ondragstart=()=>{dragged=i;}; row.ondragover=e=>e.preventDefault(); row.ondrop=e=>{e.preventDefault();if(dragged!==null)move(dragged,i);dragged=null;}; return row;
   }));
 }
-function update(change) {
-  if(!results[selected])return;
-  try { const next=generate({...results[selected].spec,...change}); piano.stop(); results[selected]=next; render(); } catch(e) {status(e.message);}
+/** Rewrite phrase `index`. If the new settings cannot be written, the phrase and selection stay as they were. */
+function update(change,index=selected) {
+  if(!results[index])return;
+  const spec={...results[index].spec,...change};
+  let next;
+  try { next=generate(spec); } catch { status(`Could not write ${describe(spec)}. Phrase ${index+1} is unchanged. ${'seed' in change?'Try ↻ Reroll again.':'Try fewer bars or other settings.'}`); return; }
+  piano.stop(); results[index]=next; selected=index; render();
 }
 function changeTempo(tempo) {
   const r=results[selected];if(!r||r.spec.tempo===tempo)return;
@@ -90,7 +96,12 @@ function render() {
   $('summary').textContent=`${results.reduce((n,r)=>n+r.spec.measures,0)} bars`;
   save();
 }
-$('add').onclick=()=>{piano.stop();results.push(generate(defaultSpec({...results[selected]?.spec,tempo:results.at(-1)?.spec.tempo||80,seed:randomSeed()})));selected=results.length-1;render();$('sheet').lastElementChild.scrollIntoView({block:'center',behavior:'smooth'});};
+$('add').onclick=()=>{
+  const spec=defaultSpec({...results[selected]?.spec,tempo:results.at(-1)?.spec.tempo||80,seed:randomSeed()});
+  let next;
+  try { next=generate(spec); } catch { status(`Could not write ${describe(spec)}. Choose other settings, then add a phrase.`); return; }
+  piano.stop();results.push(next);selected=results.length-1;render();$('sheet').lastElementChild.scrollIntoView({block:'center',behavior:'smooth'});
+};
 $('reroll').onclick=()=>update({seed:randomSeed()});
 $('tempo').oninput=()=>{const value=Number($('tempo').value);if(value===normalizeTempo($('tempo').value))changeTempo(value);};
 $('tempo').onchange=()=>changeTempo(transportOptions().tempo);
@@ -104,3 +115,4 @@ $('title').oninput=save;$('composer').oninput=save;
 addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea,[contenteditable]'))return;if(e.target.closest('button')&&(e.code==='Space'||e.key==='Enter'))return;if(e.code==='Space'){e.preventDefault();$('play').click();}else if(e.key.toLowerCase()==='r')$('reroll').click();else if(e.key.toLowerCase()==='n')$('add').click();});
 let resize;addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(()=>{piano.stop();render();},200);});
 render();
+if(notices.length)status(notices.join(' '));
