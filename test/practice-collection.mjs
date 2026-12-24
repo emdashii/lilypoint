@@ -29,6 +29,7 @@ assert.equal(await toLilyPond([reopened]),await toLilyPond([result]));
   location.hash='#content';changed({oldURL:score});assert.deepEqual([replaced,reloads],[[score],0],'a skip link does not drop the open score');
   changed({oldURL:'https://lilypoint.test/'});assert.equal(replaced.length,1);
   location.hash='#score=y';changed({oldURL:score});assert.deepEqual([replaced.length,reloads],[1,1]);
+  location.hash='';changed({oldURL:score});assert.deepEqual([replaced.length,reloads],[1,2],'Back to the plain page opens it');
   for(const name of ['addEventListener','location','history'])delete globalThis[name];
 }
 let raw=null,deny=false;
