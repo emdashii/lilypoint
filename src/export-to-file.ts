@@ -18,8 +18,8 @@ export function renderLilyPond(phrases: Phrase[], { title, composer }: ScoreHead
 	output += `\\version "${LILYPOND_VERSION}"\n\n`;
 
 	output += "\\header {\n";
-	output += `title = "${title}"\n`;
-	output += `composer = "${composer}"\n`;
+	output += `title = "${escapeString(title)}"\n`;
+	output += `composer = "${escapeString(composer)}"\n`;
 	output += 'tagline = "Generated using lilypoint at lilypoint.mazzaella.com"\n';
 	output += "}\n";
 	output += "\\paper {\n";
@@ -124,9 +124,9 @@ function numberToWord(num: number): string {
 		'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty'
 	];
 	
-	if (num >= 1 && num <= 20) {
-		return words[num];
-	} else {
-		return `Phrase${num}`;
-	}
+	return num <= 20 ? words[num] : words[20] + numberToWord(num - 20);
+}
+
+function escapeString(text: string): string {
+	return text.replace(/[\\"]/g, '\\$&');
 }

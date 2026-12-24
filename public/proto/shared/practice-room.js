@@ -1,6 +1,6 @@
 import { KEYS, MODES, SPECIES, defaultSpec, randomSeed, speciesInfo, downloadText } from './core.js';
-import { $, el, setup, status, button, pills, draw, exportScore, downloadLilyPond, downloadMidi, generatePhrase as generate, Piano, transportOptions } from './studio.js';
-import { parseScore, scoreQuery, CLEFS } from './collection.js';
+import { $, el, setup, status, button, pills, draw, exportScore, downloadLilyPond, downloadMidi, generatePhrase as generate, Piano, transportOptions, shortcutKey, onWidthChange } from './studio.js';
+import { parseScore, scoreHash, linkedScore, CLEFS } from './collection.js';
 import { mountCollection } from './collection-ui.js';
 import { PracticeSessionStore, SESSION_KEY, sessionExercise, exerciseResult, exerciseBounds, advance, parseSession } from './practice-session.js';
 setup();
@@ -120,7 +120,7 @@ sessionNotice.textContent=sessionStore.error;renderPlan();
 function openSaved(score){
   captureProgress();if(deliberate)persistSession();deliberate=false;
   document.querySelector('.collection').append(document.querySelector('section[aria-label="Saved scores"]'));
-  piano.stop();activeLesson=null;items=[];focus=0;$('feed').replaceChildren();
+  piano.stop();activeLesson=null;items=[];focus=0;sequence=0;$('feed').replaceChildren();
   $('home').hidden=true;$('lesson-view').hidden=false;$('lesson-name').textContent=score.name;
   document.querySelector('.sentence').hidden=true;document.querySelector('.filters').hidden=true;$('guidance').hidden=true;$('more').hidden=true;
   score.results.forEach(result=>appendExercise(result));select(0);
@@ -227,21 +227,23 @@ $('sentence-key').onchange=()=>{filter.keys=new Set($('sentence-key').value==='m
 $('more').onclick=()=>more(3);$('next').onclick=()=>select(focus+1,true);$('play').onclick=()=>play();
 $('pdf').onclick=()=>exportScore(kept,'Kept phrases');$('print').onclick=()=>exportScore([...new Map([...finished,...kept.map(r=>[r.id,r])]).values()],'Played and kept phrases',false);
 $('ly').onclick=()=>downloadLilyPond(kept,'Kept phrases');
-$('open-sheet').onclick=()=>{location.href=(document.body.dataset.writeUrl || '07-studio.html')+'?score='+scoreQuery(kept,{name:'Kept phrases'});};
+$('open-sheet').onclick=()=>{location.href=(document.body.dataset.writeUrl || '07-studio.html')+scoreHash(kept,{name:'Kept phrases'});};
 new IntersectionObserver(entries=>{if(activeLesson!==null&&entries.some(e=>e.isIntersecting))more(2);},{rootMargin:'200px'}).observe($('sentinel'));
 addEventListener('keydown',e=>{
-  if($('lesson-view').hidden||e.target.closest('input,select,textarea,[contenteditable]'))return;
+  const key=shortcutKey(e);
+  if(!key||$('lesson-view').hidden||e.target.closest('input,select,textarea,[contenteditable]'))return;
   if(e.target.closest('button')&&(e.code==='Space'||e.key==='Enter'))return;
   if(e.code==='Space'){e.preventDefault();play();}
-  else if(e.key.toLowerCase()==='j'||e.key.toLowerCase()==='n')$('next').click();
-  else if(e.key.toLowerCase()==='k')select(focus-1,true);
+  else if(key==='j'||key==='n')$('next').click();
+  else if(key==='k')select(focus-1,true);
   else if(e.key==='Enter'){e.preventDefault();if(items[focus])keep(items[focus]);}
-  else if(e.key.toLowerCase()==='r'&&!deliberate&&items[focus])reroll(items[focus]);
+  else if(key==='r'&&!deliberate&&items[focus])reroll(items[focus]);
 });
-let resize;addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(()=>{captureProgress();piano.pause();if(deliberate)persistSession();for(const it of items)it.visual=draw(it.score,[it.result],it.result.spec.tempo,undefined,true);},200);});
+onWidthChange(()=>{captureProgress();piano.pause();if(deliberate)persistSession();for(const it of items)it.visual=draw(it.score,[it.result],it.result.spec.tempo,undefined,true);});
+addEventListener('hashchange',()=>{if(location.hash.startsWith('#score='))location.reload();});
 collection();
 try {
-  const params=new URLSearchParams(location.search);
-  if(params.has('score'))openSaved(parseScore(JSON.parse(params.get('score'))));
+  const params=new URLSearchParams(location.search),linked=linkedScore(location);
+  if(linked)openSaved(linked);
   else if(params.has('saved')){const entry=library.store.data.entries.find(e=>e.id===params.get('saved'));if(entry)openSaved(parseScore(entry));else status('Saved score could not be found.');}
 }catch(e){status(`Score could not load: ${e.message}`);}

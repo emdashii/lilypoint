@@ -64,7 +64,13 @@ export function parseScore(value) {
   if(!Array.isArray(value.scores)||!value.scores.length||value.scores.length>100)fail('Invalid score collection.');
   return {...value,results:value.scores.map(restore)};
 }
-export function scoreQuery(results,meta={}) {return encodeURIComponent(JSON.stringify(scoreFile(results,meta)));}
+/** Scores travel in the URL fragment: it never reaches the server, which refuses URLs over about 10 KB, less than two short phrases. */
+export function scoreHash(results,meta={}) {return '#score='+encodeURIComponent(JSON.stringify(scoreFile(results,meta)));}
+/** The score in a link, or null. Links made before the fragment carried it in `?score=`. */
+export function linkedScore({hash,search}) {
+  const raw=new URLSearchParams(hash.slice(1)).get('score')??new URLSearchParams(search).get('score');
+  return raw===null?null:parseScore(JSON.parse(raw));
+}
 export function parseCollection(raw) {
   const value=typeof raw==='string'?JSON.parse(raw):raw;envelope(value,'collection');
   if(!Array.isArray(value.entries)||value.entries.length>1000)fail('Invalid collection.');

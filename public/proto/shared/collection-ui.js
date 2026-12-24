@@ -1,4 +1,4 @@
-import { Collection, COLLECTION_KEY, parseScore, scoreQuery } from './collection.js';
+import { Collection, COLLECTION_KEY, parseScore, scoreHash } from './collection.js';
 import { el } from './ui.js';
 import { downloadText } from './core.js';
 
@@ -17,7 +17,7 @@ export function mountCollection(parent,{onPractice,onWrite,onAddToSession}={}) {
   parent.append(section);
   function render(){
     rows.replaceChildren(...store.data.entries.map(entry=>el('div',{class:'saved-score'},el('strong',{},entry.name),
-      el('div',{class:'library-tools'},el('button',{onclick:()=>onWrite?onWrite(parseScore(entry)):location.assign((document.body.dataset.writeUrl||'/')+'?score='+scoreQuery(parseScore(entry).results,entry))},'Open in Write'),
+      el('div',{class:'library-tools'},el('button',{onclick:()=>onWrite?onWrite(parseScore(entry)):location.assign((document.body.dataset.writeUrl||'/')+scoreHash(parseScore(entry).results,entry))},'Open in Write'),
         el('button',{onclick:()=>onPractice?onPractice(parseScore(entry)):location.assign((document.body.dataset.practiceUrl||'/practice.html')+'?saved='+encodeURIComponent(entry.id))},'Practice'),
         onAddToSession&&el('button',{onclick:()=>onAddToSession(parseScore(entry))},'Add to session'),
         el('button',{'aria-label':`Delete ${entry.name}`,onclick:()=>run(()=>{store.remove(entry.id);notice.textContent=`Deleted “${entry.name}”.`;})},'Delete')))));

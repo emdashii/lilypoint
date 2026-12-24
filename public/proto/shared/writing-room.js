@@ -1,6 +1,6 @@
 import { KEYS, MODES, SPECIES, TIME_SIGS, defaultSpec, randomSeed, speciesInfo, describe, readUrlState, encodeSpecs, decodeSpecs, normalizeTempo } from './core.js';
-import { $, el, setup, status, button, pills, draw, exportScore, downloadMidi, downloadLilyPond, generatePhrase as generate, linkedPhrase, Piano, transportOptions, wireTransport } from './studio.js';
-import { parseScore, scoreFile, scoreQuery } from './collection.js';
+import { $, el, setup, status, button, pills, draw, exportScore, downloadMidi, downloadLilyPond, generatePhrase as generate, linkedPhrase, Piano, transportOptions, wireTransport, shortcutKey, onWidthChange } from './studio.js';
+import { parseScore, scoreFile, scoreHash, linkedScore } from './collection.js';
 import { mountCollection } from './collection-ui.js';
 setup();
 const state=readUrlState();
@@ -8,8 +8,8 @@ const DRAFT_KEY='lilypoint-writing-room-draft-v1';
 const EXACT_DRAFT_KEY='lilypoint-writing-room-snapshot-v1';
 let exact=null;
 try {
-  if(state.params.has('score'))exact=parseScore(JSON.parse(state.params.get('score')));
-  else if(!state.params.has('p')) {const raw=sessionStorage.getItem(EXACT_DRAFT_KEY);if(raw)exact=JSON.parse(raw);if(exact?.scores?.length)exact=parseScore(exact);}
+  exact=linkedScore(location);
+  if(!exact&&!state.params.has('p')) {const raw=sessionStorage.getItem(EXACT_DRAFT_KEY);if(raw)exact=JSON.parse(raw);if(exact?.scores?.length)exact=parseScore(exact);}
 } catch(e) {status(`Score could not load: ${e.message}`);}
 if(!state.params.has('p')) {
   try {
@@ -27,7 +27,7 @@ if(exact)selected=Math.max(0,Math.min(results.length-1,exact.selected||0));
 const piano=new Piano(active=>{ $('play').textContent=active?'■ Stop':'▶ Play phrase'; $('play-all').textContent=active?'■ Stop':'Play sheet'; });
 wireTransport(piano);
 const library=mountCollection(document.querySelector('.margin'),{onWrite:score=>{piano.stop();exact=score;results=score.results;selected=0;$('title').value=score.name;$('composer').value=score.composer;render();}});
-document.querySelector('.margin').insertBefore(el('div',{class:'library-tools'},button('Save sheet',()=>library.save(results,{name:$('title').value.trim()||'Untitled score',composer:$('composer').value}),'save-sheet'),button('Practice sheet →',()=>{if(results.length)location.href=(document.body.dataset.practiceUrl||'/practice.html')+'?score='+scoreQuery(results,{name:$('title').value,composer:$('composer').value});},'practice-sheet')),libraryNode());
+document.querySelector('.margin').insertBefore(el('div',{class:'library-tools'},button('Save sheet',()=>library.save(results,{name:$('title').value.trim()||'Untitled score',composer:$('composer').value}),'save-sheet'),button('Practice sheet →',()=>{if(results.length)location.href=(document.body.dataset.practiceUrl||'/practice.html')+scoreHash(results,{name:$('title').value,composer:$('composer').value});},'practice-sheet')),libraryNode());
 function libraryNode(){return document.querySelector('.margin .library');}
 $('toggle-editor').onclick=()=>{const expanded=document.querySelector('.editor').classList.toggle('expanded');$('toggle-editor').setAttribute('aria-expanded',expanded);};
 function save() {
@@ -36,8 +36,9 @@ function save() {
   url.searchParams.set('title',$('title').value);
   url.searchParams.set('composer',$('composer').value);
   url.searchParams.set('selected',selected);
-  if(exact&&results.length)url.searchParams.set('score',JSON.stringify(scoreFile(results,{name:$('title').value,composer:$('composer').value})));
-  else url.searchParams.delete('score');
+  url.searchParams.delete('score');
+  if(exact&&results.length)url.hash=scoreHash(results,{name:$('title').value,composer:$('composer').value});
+  else if(url.hash.startsWith('#score='))url.hash='';
   history.replaceState(null,'',url);
   try { sessionStorage.setItem(DRAFT_KEY,url.search); } catch {}
   try { sessionStorage.setItem(EXACT_DRAFT_KEY,JSON.stringify({...scoreFile(results,{name:$('title').value,composer:$('composer').value}),selected})); } catch {}
@@ -112,7 +113,8 @@ $('print').onclick=()=>exportScore(results,$('title').value,false,$('composer').
 $('midi').onclick=()=>downloadMidi(results,transportOptions().tempo);
 $('ly').onclick=()=>downloadLilyPond(results,$('title').value,$('composer').value);
 $('title').oninput=save;$('composer').oninput=save;
-addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea,[contenteditable]'))return;if(e.target.closest('button')&&(e.code==='Space'||e.key==='Enter'))return;if(e.code==='Space'){e.preventDefault();$('play').click();}else if(e.key.toLowerCase()==='r')$('reroll').click();else if(e.key.toLowerCase()==='n')$('add').click();});
-let resize;addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(()=>{piano.stop();render();},200);});
+addEventListener('keydown',e=>{const key=shortcutKey(e);if(!key||e.target.closest('input,select,textarea,[contenteditable]'))return;if(e.target.closest('button')&&(e.code==='Space'||e.key==='Enter'))return;if(e.code==='Space'){e.preventDefault();$('play').click();}else if(key==='r')$('reroll').click();else if(key==='n')$('add').click();});
+onWidthChange(()=>{piano.stop();render();});
+addEventListener('hashchange',()=>{if(location.hash.startsWith('#score='))location.reload();});
 render();
 if(notices.length)status(notices.join(' '));

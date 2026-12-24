@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { defaultSpec, encodeSpecs, decodeSpecs, toLilyPond } from '../dist/proto/shared/core.js';
 import { abc, generatePhrase, transportOptions } from '../dist/proto/shared/studio.js';
+import { onWidthChange, shortcutKey } from '../dist/proto/shared/ui.js';
 import { midiBytes } from '../dist/proto/shared/midi.js';
 
 const specs=[defaultSpec({key:'C',seed:42,tempo:80}),defaultSpec({key:'C',seed:43,tempo:110}),defaultSpec({key:'C',seed:44,tempo:110,time:'3/4'})];
@@ -20,6 +21,16 @@ for(const [typed,tempo] of [['',80],['0',80],['29',30],['30',30],['30.5',31],['2
 }
 assert.deepEqual(decodeSpecs('C.major.1.2.2-4.1.30.5_D.minor.2.4.4-4.7.80'),
   [defaultSpec({key:'C',measures:2,time:'2/4',seed:1,tempo:31}),defaultSpec({key:'D',mode:'minor',species:2,seed:7,tempo:80})]);
+assert.deepEqual([{},{ctrlKey:true},{metaKey:true},{altKey:true}].map(held=>shortcutKey({key:'R',...held})),['r','','',''],'Ctrl+R and Cmd+R reload the page without rerolling a phrase');
+{
+  let resized,runs=0;const wait=()=>new Promise(done=>setTimeout(done,5));
+  Object.assign(globalThis,{innerWidth:400,addEventListener:(type,fn)=>{assert.equal(type,'resize');resized=fn;}});
+  onWidthChange(()=>runs++,0);
+  resized();await wait();assert.equal(runs,0,'a phone address bar changing the height does not stop playback');
+  globalThis.innerWidth=800;resized();await wait();assert.equal(runs,1);
+  resized();await wait();assert.equal(runs,1);
+  delete globalThis.innerWidth;delete globalThis.addEventListener;
+}
 const results=specs.map(generatePhrase);
 const score=abc(results);
 assert.equal((score.match(/^Q:/gm)||[]).length,1);
