@@ -71,6 +71,13 @@ export function linkedScore({hash,search}) {
   const raw=new URLSearchParams(hash.slice(1)).get('score')??new URLSearchParams(search).get('score');
   return raw===null?null:parseScore(JSON.parse(raw));
 }
+/** Open a score link pasted into an open room. Any other fragment, such as a skip link's, gives the address back to the score, so a reload or Back still finds it. */
+export function keepScoreLink() {
+  addEventListener('hashchange',({oldURL})=>{
+    if(location.hash.startsWith('#score='))location.reload();
+    else if(new URL(oldURL).hash.startsWith('#score='))history.replaceState(null,'',oldURL);
+  });
+}
 export function parseCollection(raw) {
   const value=typeof raw==='string'?JSON.parse(raw):raw;envelope(value,'collection');
   if(!Array.isArray(value.entries)||value.entries.length>1000)fail('Invalid collection.');

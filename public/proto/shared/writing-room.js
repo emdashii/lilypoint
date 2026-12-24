@@ -1,6 +1,6 @@
 import { KEYS, MODES, SPECIES, TIME_SIGS, defaultSpec, randomSeed, speciesInfo, describe, readUrlState, encodeSpecs, decodeSpecs, normalizeTempo } from './core.js';
 import { $, el, setup, status, button, pills, draw, exportScore, downloadMidi, downloadLilyPond, generatePhrase as generate, linkedPhrase, Piano, transportOptions, wireTransport, shortcutKey, onWidthChange } from './studio.js';
-import { parseScore, scoreFile, scoreHash, linkedScore } from './collection.js';
+import { parseScore, scoreFile, scoreHash, linkedScore, keepScoreLink } from './collection.js';
 import { mountCollection } from './collection-ui.js';
 setup();
 const state=readUrlState();
@@ -115,6 +115,6 @@ $('ly').onclick=()=>downloadLilyPond(results,$('title').value,$('composer').valu
 $('title').oninput=save;$('composer').oninput=save;
 addEventListener('keydown',e=>{const key=shortcutKey(e);if(!key||e.target.closest('input,select,textarea,[contenteditable]'))return;if(e.target.closest('button')&&(e.code==='Space'||e.key==='Enter'))return;if(e.code==='Space'){e.preventDefault();$('play').click();}else if(key==='r')$('reroll').click();else if(key==='n')$('add').click();});
 onWidthChange(()=>{piano.stop();render();});
-addEventListener('hashchange',()=>{if(location.hash.startsWith('#score='))location.reload();});
+keepScoreLink();
 render();
 if(notices.length)status(notices.join(' '));

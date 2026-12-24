@@ -1,6 +1,6 @@
 import { KEYS, MODES, SPECIES, defaultSpec, randomSeed, speciesInfo, downloadText } from './core.js';
 import { $, el, setup, status, button, pills, draw, exportScore, downloadLilyPond, downloadMidi, generatePhrase as generate, Piano, transportOptions, shortcutKey, onWidthChange } from './studio.js';
-import { parseScore, scoreHash, linkedScore, CLEFS } from './collection.js';
+import { parseScore, scoreHash, linkedScore, keepScoreLink, CLEFS } from './collection.js';
 import { mountCollection } from './collection-ui.js';
 import { PracticeSessionStore, SESSION_KEY, sessionExercise, exerciseResult, exerciseBounds, advance, parseSession } from './practice-session.js';
 setup();
@@ -240,7 +240,7 @@ addEventListener('keydown',e=>{
   else if(key==='r'&&!deliberate&&items[focus])reroll(items[focus]);
 });
 onWidthChange(()=>{captureProgress();piano.pause();if(deliberate)persistSession();for(const it of items)it.visual=draw(it.score,[it.result],it.result.spec.tempo,undefined,true);});
-addEventListener('hashchange',()=>{if(location.hash.startsWith('#score='))location.reload();});
+keepScoreLink();
 collection();
 try {
   const params=new URLSearchParams(location.search),linked=linkedScore(location);
