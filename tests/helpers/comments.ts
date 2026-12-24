@@ -80,7 +80,7 @@ function hashRanges(text: string): Range[] {
 
 function htmlRanges(text: string, name: string): Range[] {
 	const ranges: Range[] = [];
-	const embedded = /(<script\b[^>]*>)([\s\S]*?)<\/script>|(<style\b[^>]*>)([\s\S]*?)<\/style>/gi;
+	const embedded = /(<script\b[^>]*>)([\s\S]*?)<\/script(?:[\s\/][^>]*)?>|(<style\b[^>]*>)([\s\S]*?)<\/style(?:[\s\/][^>]*)?>/gi;
 	let markup = text;
 	for (const match of text.matchAll(embedded)) {
 		const open = match[1] ?? match[3] ?? '';
