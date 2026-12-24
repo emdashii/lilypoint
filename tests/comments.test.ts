@@ -46,7 +46,8 @@ describe('comments in HTML', () => {
 	test.each([
 		['<script>const a = 1; // note\n</script >', '// note'],
 		['<style>p { color: red; } /* note */</style\n>', '/* note */'],
-	])('finds the comment when the end tag has trailing space: %j', (html, comment) => {
+		['<script>const a = "</script-x>"; // note\n</script>', '// note'],
+	])('finds the comment up to the end tag a browser would use: %j', (html, comment) => {
 		expect(comments('page.html', html).map(({ text }) => text)).toEqual([comment]);
 	});
 });
