@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { BASELINE_PATH, FAILURE, ROOT, counts } from './helpers/comments';
+import { BASELINE_PATH, FAILURE, ROOT, comments, counts } from './helpers/comments';
 
 type Baseline = Record<string, number>;
 
@@ -39,5 +39,14 @@ describe('comment ratchet', () => {
 			.filter(([path, allowed]) => allowed > (previous?.[path] ?? 0))
 			.map(([path, allowed]) => `${path}: main allows ${previous?.[path] ?? 0}, this tree allows ${allowed}`);
 		expect(raised, `tests/comment-baseline.json may only go down. ${FAILURE}`).toEqual([]);
+	});
+});
+
+describe('comments in HTML', () => {
+	test.each([
+		['<script>const a = 1; // note\n</script >', '// note'],
+		['<style>p { color: red; } /* note */</style\n>', '/* note */'],
+	])('finds the comment when the end tag has trailing space: %j', (html, comment) => {
+		expect(comments('page.html', html).map(({ text }) => text)).toEqual([comment]);
 	});
 });
