@@ -5,7 +5,6 @@ import { Note } from './note.js';
 import { Phrase } from './phrase.js';
 import { NoteType } from './types-and-globals.js';
 import { SpeciesOne } from './legacy/species-one.js';
-import { SpeciesTwo } from './legacy/species-two.js';
 import { GenerateLowerVoice } from './generate-lower-voice.js';
 import { Key, KeyInfo } from './key.js';
 import { CantusFirmus } from './cantus-firmus.js';
@@ -359,9 +358,6 @@ export class WritePhrase {
 			one.setNoteBefore(this.upperVoiceI[i - 1]);
 			one.setNoteBelow(this.lowerVoiceI[i]);
 			one.setNoteBeforeAndBelow(this.lowerVoiceI[i - 1]);
-			if (i >= 2) {
-				one.setNoteTwoBefore(this.upperVoiceI[i - 2]);
-			}
 			const nextNote = one.chooseNextNote();
 			this.upperVoiceI.push(nextNote);
 		}
