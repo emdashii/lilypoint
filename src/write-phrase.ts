@@ -34,7 +34,6 @@ export class WritePhrase {
 	private phraseN: Phrase = new Phrase();
 	private upperVoiceI: number[] = [];
 	private lowerVoiceI: number[] = [];
-	private intervalStrings: string[] = [];
 
 	constructor(key: string, phraseLength: number);
 	constructor(key: string, phraseLength: number, speciesType: number, timeSignature: string);
@@ -73,20 +72,6 @@ export class WritePhrase {
 	getTotalLength(): number { return this.phraseLength * this.beatsPerMeasure; }
 	getMode(): string { return this.mode; }
 
-	private getSpeciesName(species: number): string {
-		switch (species) {
-			case 1: return 'First Species (1:1)';
-			case 2: return 'Second Species (2:1)';
-			case 3: return 'Third Species (4:1)';
-			case 4: return 'Fourth Species (Syncopated)';
-			case 5: return 'Fifth Species (Florid)';
-			case -1: return 'Legacy Imitative';
-			case -2: return 'Legacy First Species';
-			case -4: return 'Legacy Second Species';
-			default: return `Species ${species}`;
-		}
-	}
-
 	setLength(length: number): void { this.phraseLength = length; }
 	setTimeSignature(timeSignature: string): void {
 		this.parseTimeSignature(timeSignature);
@@ -115,7 +100,6 @@ export class WritePhrase {
 		this.phraseN = new Phrase();
 		this.upperVoiceI = [];
 		this.lowerVoiceI = [];
-		this.intervalStrings = [];
 		verboseLog('\n🎼 === Starting Phrase Generation ===');
 		verboseLog(`Key: ${this.key.getKeyName()} ${this.mode}`);
 		verboseLog(`Species Type: ${this.speciesType}`);
@@ -226,30 +210,6 @@ export class WritePhrase {
 			}
 		}
 		return phrase;
-	}
-
-	printPhraseI(): void {
-		console.log("Phrase in ints: ");
-		console.log("Top   : " + this.upperVoiceI.join("\t"));
-		console.log("Bottom: " + this.lowerVoiceI.join("\t"));
-	}
-
-	printPhraseN(): void {
-		console.log("Phrase in Notes: ");
-		console.log("Top   : " + NoteType.Note_C4 + " | " +
-			this.phraseN.getUpperVoice().map(note => note.getNote()).join(" "));
-		console.log("Bottom: " +
-			this.phraseN.getLowerVoice().map(note => note.getNote()).join(" "));
-	}
-
-	calculateInterval(): void {
-		const intervals: number[] = [];
-		for (let i = 0; i < this.lowerVoiceI.length; i++) {
-			intervals.push(this.upperVoiceI[i] - this.lowerVoiceI[i] + 1);
-		}
-		console.log("dist  : " + intervals.join("\t"));
-
-		this.intervalStrings = intervals.map(i => i.toString());
 	}
 
 	getKey(): KeyInfo {

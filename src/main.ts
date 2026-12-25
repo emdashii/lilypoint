@@ -7,13 +7,6 @@ import { getNumberInput, getStringInput, chooseOutputPath } from './helper-funct
 async function main(): Promise<void> {
 	WritePhrase.setSeed(Date.now());
 	
-	try {
-	} catch (error) {
-		if (error instanceof Error) {
-			console.log(error.message);
-		}
-	}
-
 	let numPhrasesDesired: number;
 	let keyDesired: string;
 	let lengthDesired: number;
