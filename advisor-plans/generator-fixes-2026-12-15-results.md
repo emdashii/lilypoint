@@ -4,7 +4,7 @@ Measured on branch `fix/generator` against the targets in [the research](generat
 
 ## Whole grid, before and after
 
-`bun scripts/measure-generator.ts --seeds 10` (every key, mode, meter and length; 10 seeds each). Before is [the research baseline](generator-fixes-2026-12-14-baseline.jsonl) on `main`; after is [this run](generator-fixes-2026-12-15-after.jsonl).
+`bun scripts/measure-generator.ts --seeds 10` (every key, mode, meter and length; 10 seeds each). Before is [the research baseline](https://github.com/emdashii/lilypoint/blob/4b24542/advisor-plans/generator-fixes-2026-12-14-baseline.jsonl) on `main`; after is [this run](https://github.com/emdashii/lilypoint/blob/4b24542/advisor-plans/generator-fixes-2026-12-15-after.jsonl).
 
 | Species | Mode | First seed, before | First seed, after | Write, before | Write, after | Worst request, before | Worst request, after |
 |---|---|---|---|---|---|---|---|
@@ -23,7 +23,7 @@ Before, fourth species in major covered 218 settings, because the research ran i
 
 Key of C. Each cell is first-seed successes out of seeds, then the median successful request and the worst Write request in ms. Columns:
 
-- **main**: [research baseline](generator-fixes-2026-12-14-baseline-fourth-c60.jsonl), 60 seeds. The slow major cells have 10 seeds from the whole-grid baseline.
+- **main**: [research baseline](https://github.com/emdashii/lilypoint/blob/4b24542/advisor-plans/generator-fixes-2026-12-14-baseline-fourth-c60.jsonl), 60 seeds. The slow major cells have 10 seeds from the whole-grid baseline.
 - **Fix 2**: the dead-end cache and fix 4, commit `f4bd932`, 60 seeds.
 - **Fix 1**: broken ties, commit `c28f5b0`, 60 seeds. Species 4 output there equals `49cfa88`.
 - **Final**: commit `46f7b03` with the outline rule, 100 seeds.

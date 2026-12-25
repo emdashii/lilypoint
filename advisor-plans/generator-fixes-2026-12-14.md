@@ -25,11 +25,12 @@ Both are in `scripts/` and run with Bun. Neither changes generator code.
 
 ```sh
 bun scripts/measure-generator.ts --seeds 10 --out run.jsonl      # whole grid; --resume continues a stopped run
-bun scripts/measure-generator.ts --summary advisor-plans/generator-fixes-2026-12-14-baseline.jsonl
+git show 4b24542:advisor-plans/generator-fixes-2026-12-14-baseline.jsonl > baseline.jsonl
+bun scripts/measure-generator.ts --summary baseline.jsonl
 bun scripts/trace-generator.ts --species 4 --key D --mode minor --meter 4/4 --bars 16 --seeds 20 --show 3
 ```
 
-The baseline rows are in `advisor-plans/generator-fixes-2026-12-14-baseline.jsonl` (one JSON line per setting, seeds 1 to 10). `--summary` prints them as tables grouped by species, mode, cantus length, meter, bars and key.
+The baseline rows are in [the baseline file](https://github.com/emdashii/lilypoint/blob/4b24542/advisor-plans/generator-fixes-2026-12-14-baseline.jsonl) (one JSON line per setting, seeds 1 to 10). `--summary` prints them as tables grouped by species, mode, cantus length, meter, bars and key.
 
 ### Two facts that shape every number below
 
@@ -207,7 +208,7 @@ A dead-end cache (remember each search state that has been proved to have no com
 - `test/proto-generation.mjs` lines 44–45 assert that the link `Fs.minor.4.16.6-8.1.200` falls back to 4 bars. After the fix it opens as asked. Keep the fallback covered with the existing `failNext` stub.
 - Documents: `plans/counterpoint-profiles.md` (the fourth-species bullet and the last line), `docs/adr/0001-generator-search-rules.md` (the sentence "Fourth species requires its interior ties, so the tied note is the only candidate there"), and a dated note in `plans/counterpoint-audit.md` item 2.
 
-**Prototype results.** `advisor-plans/generator-fixes-2026-12-14-prototype.patch` applies to this commit with `git apply`. It is a measurement aid behind environment variables, not the implementation: it reads `process.env` in the engine, and its cache key omits "previous downbeat was broken", which can only make it miss solutions, never accept a wrong one. With the patch applied:
+**Prototype results.** [The prototype patch](https://github.com/emdashii/lilypoint/blob/4b24542/advisor-plans/generator-fixes-2026-12-14-prototype.patch) applies to this commit with `git apply`. It is a measurement aid behind environment variables, not the implementation: it reads `process.env` in the engine, and its cache key omits "previous downbeat was broken", which can only make it miss solutions, never accept a wrong one. With the patch applied:
 
 ```sh
 LAB_BREAKS=1 LAB_MINBREAKS=1 LAB_NOCONSEC=1 LAB_STRICTFIRST=12 LAB_SPELLCACHE=1 \
@@ -327,7 +328,8 @@ Per phrase, Bun, this machine, from the same runs:
 
 ```sh
 # Failure table and timings (section 1)
-bun scripts/measure-generator.ts --summary advisor-plans/generator-fixes-2026-12-14-baseline.jsonl
+git show 4b24542:advisor-plans/generator-fixes-2026-12-14-baseline.jsonl > baseline.jsonl
+bun scripts/measure-generator.ts --summary baseline.jsonl
 
 # Family A: every attempt proved impossible, and where the search dies (section 2)
 bun scripts/trace-generator.ts --species 4 --key D --mode minor --meter 4/4 --bars 16 --seeds 20 --show 3
@@ -336,11 +338,12 @@ bun scripts/trace-generator.ts --species 4 --key D --mode minor --meter 4/4 --ba
 bun scripts/trace-generator.ts --species 4 --key D --mode major --meter 4/4 --bars 16 --seeds 10
 
 # Prototype (sections 2 and 4): apply the patch, run, then reverse it. Never commit it.
-git apply advisor-plans/generator-fixes-2026-12-14-prototype.patch
+git show 4b24542:advisor-plans/generator-fixes-2026-12-14-prototype.patch > prototype.patch
+git apply prototype.patch
 LAB_MEMO=1 bun scripts/trace-generator.ts --species 4 --key D --mode major --meter 4/4 --bars 16 --seeds 40   # exact solvability, today's rules
 LAB_BREAKS=1 LAB_MINBREAKS=1 LAB_NOCONSEC=1 LAB_STRICTFIRST=12 LAB_SPELLCACHE=1 \
   bun scripts/trace-generator.ts --species 4 --key D --mode minor --meter 6/8 --bars 16 --seeds 100         # recommended policy
-git apply -R advisor-plans/generator-fixes-2026-12-14-prototype.patch
+git apply -R prototype.patch
 ```
 
 Prototype switches: `LAB_BREAKS` (interior ties optional, tie tried first), `LAB_MINBREAKS` (deepen on the break cap, with the dead-end cache), `LAB_MEMO` (cache only), `LAB_NOCONSEC` (no two breaks in a row), `LAB_CAP=8` (cap of one break per eight cantus notes without the strict-first phase), `LAB_STRICTFIRST=12` (first 12 cantus firmi must be fully tied, then the cap applies), `LAB_SPELLCACHE` (cache spellings), `LAB_WEAKUNISON` (fix 5).
