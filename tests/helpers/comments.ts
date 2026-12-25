@@ -3,7 +3,6 @@ import { basename, extname, join, resolve } from 'node:path';
 import ts from 'typescript';
 
 export const ROOT = resolve(import.meta.dir, '../..');
-export const BASELINE_PATH = join(ROOT, 'tests/comment-baseline.json');
 
 const JS = new Set(['.ts', '.js', '.mjs']);
 const C_LIKE = new Set(['.cpp', '.h']);
