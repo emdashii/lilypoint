@@ -34,6 +34,22 @@ describe('renderLilyPond', () => {
 			expect(output).toContain('tagline');
 		});
 
+		test('names every phrase with letters only, which is all LilyPond allows', () => {
+			const output = render(...Array.from({ length: 60 }, createTestPhrase));
+			const defined = [...output.matchAll(/^(\S+) = \{ \\clef/gm)].map(m => m[1]);
+
+			expect(defined.filter(name => !/^[A-Za-z]+$/.test(name))).toEqual([]);
+			expect(new Set(defined).size).toBe(120);
+			for (const name of defined) expect(output).toContain(`\t\\${name}\n`);
+		});
+
+		test('escapes quotes and backslashes in the title and composer', () => {
+			const output = renderLilyPond([createTestPhrase()], { title: 'Study "A"', composer: 'A\\B' });
+
+			expect(output).toContain('title = "Study \\"A\\""');
+			expect(output).toContain('composer = "A\\\\B"');
+		});
+
 		test('should include paper settings', () => {
 			const phrase = createTestPhrase();
 			const output = render(phrase);

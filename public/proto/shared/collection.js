@@ -64,7 +64,22 @@ export function parseScore(value) {
   if(!Array.isArray(value.scores)||!value.scores.length||value.scores.length>100)fail('Invalid score collection.');
   return {...value,results:value.scores.map(restore)};
 }
-export function scoreQuery(results,meta={}) {return encodeURIComponent(JSON.stringify(scoreFile(results,meta)));}
+/** Scores travel in the URL fragment: it never reaches the server, which refuses URLs over about 10 KB, less than two short phrases. */
+export function scoreHash(results,meta={}) {return '#score='+encodeURIComponent(JSON.stringify(scoreFile(results,meta)));}
+/** The score in a link, or null. Links made before the fragment carried it in `?score=`. */
+export function linkedScore({hash,search}) {
+  const raw=new URLSearchParams(hash.slice(1)).get('score')??new URLSearchParams(search).get('score');
+  return raw===null?null:parseScore(JSON.parse(raw));
+}
+/** Open a score link pasted into an open room. Any other fragment, such as a skip link's, gives the address back to the score, so a reload or Back still finds it. Going back to an address with no fragment opens that page. */
+export function keepScoreLink() {
+  addEventListener('hashchange',({oldURL})=>{
+    if(location.hash.startsWith('#score='))return location.reload();
+    if(!new URL(oldURL).hash.startsWith('#score='))return;
+    if(!location.hash)location.reload();
+    else history.replaceState(null,'',oldURL);
+  });
+}
 export function parseCollection(raw) {
   const value=typeof raw==='string'?JSON.parse(raw):raw;envelope(value,'collection');
   if(!Array.isArray(value.entries)||value.entries.length>1000)fail('Invalid collection.');

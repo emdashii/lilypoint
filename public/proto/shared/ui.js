@@ -74,6 +74,15 @@ export function loadScript(src) {
 	return loaded.get(src);
 }
 
+/** The key of a room shortcut, or '' when Ctrl, Cmd or Alt makes it a browser command such as reload. */
+export const shortcutKey = e => e.ctrlKey || e.metaKey || e.altKey ? '' : e.key.toLowerCase();
+
+/** Run `fn` after the window's width settles. Height alone changes when a phone's address bar or keyboard moves, and nothing here depends on it. */
+export function onWidthChange(fn, ms = 200) {
+	let width = innerWidth;
+	addEventListener('resize', debounce(() => { if (innerWidth !== width) { width = innerWidth; fn(); } }, ms));
+}
+
 export function debounce(fn, ms = 120) {
 	let t;
 	return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };

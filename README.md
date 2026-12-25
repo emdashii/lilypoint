@@ -168,7 +168,7 @@ The new rooms retry exhausted cantus searches and unsolvable counterpoint with u
 
 ## Saved practice collection
 
-Save an exercise by naming it and choosing **Save exercise**. In Write, **Save sheet** uses the piece title. Saved scores appear in both rooms. **Open in Write** and **Practice** restore stored notes without invoking the generator. **Practice sheet** returns the current sheet to Practice. Existing `?p=` links retain their six/seven-field format and generation behavior. Snapshot handoffs use `?score=`.
+Save an exercise by naming it and choosing **Save exercise**. In Write, **Save sheet** uses the piece title. Saved scores appear in both rooms. **Open in Write** and **Practice** restore stored notes without invoking the generator. **Practice sheet** returns the current sheet to Practice. Existing `?p=` links retain their six/seven-field format and generation behavior. Snapshot handoffs use `#score=`, because the server refuses URLs over about 10 KB. Older `?score=` links still open.
 
 `shared/collection.js` owns schema version 1 and the generator version marker. Each snapshot stores requested/effective seeds, settings, key metadata, clefs, pitch spelling, integer timing, rests, and ties. Imports validate the entire file before merging. Each write rereads storage first, so saves, deletions, and imports in another open tab are kept rather than overwritten by this tab's older copy, and an open Saved scores list updates when another tab saves. A failed storage write leaves saved entries unchanged and offers the proposed change through **Export collection**. Corrupt or unsupported stored files remain untouched and can be exported for recovery. **Delete** removes only the selected local score.
 

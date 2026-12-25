@@ -2,8 +2,8 @@ import { toABC, layoutPhrase } from './notation.js';
 import { toLilyPond, downloadText, safeFilename, generate, normalizeTempo, checkSpec, defaultSpec, describe } from './core.js';
 import { downloadPdf, printSvgs } from './pdf.js';
 import { midiBytes } from './midi.js';
-import { el, initTheme, themeButton } from './ui.js';
-export { el };
+import { el, initTheme, onWidthChange, shortcutKey, themeButton } from './ui.js';
+export { el, onWidthChange, shortcutKey };
 export const $ = id => document.getElementById(id);
 export function generatePhrase(spec) {
   let seed=Number(spec.seed);

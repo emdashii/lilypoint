@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { generatePhrase } from '../dist/proto/shared/studio.js';
-import { snapshot, restore, Collection, COLLECTION_KEY, parseCollection } from '../dist/proto/shared/collection.js';
+import { snapshot, restore, scoreFile, scoreHash, linkedScore, keepScoreLink, Collection, COLLECTION_KEY, parseCollection } from '../dist/proto/shared/collection.js';
 import { toPlaybackNotes } from '../dist/proto/shared/notation.js';
 import { midiBytes } from '../dist/proto/shared/midi.js';
 import { toLilyPond } from '../dist/proto/shared/core.js';
@@ -14,6 +14,24 @@ const musicalPlayback=r=>toPlaybackNotes([r]).notes.map(({phraseId,...note})=>no
 assert.deepEqual(musicalPlayback(reopened),musicalPlayback(result));
 assert.deepEqual(midiBytes([reopened]),midiBytes([result]));
 assert.equal(await toLilyPond([reopened]),await toLilyPond([result]));
+{
+  const meta={name:'100% "A" & B + C',composer:'x'},link=new URL('https://lilypoint.test/practice.html'+scoreHash([result,result,zero],meta));
+  assert.equal(link.search,'','a handed-over score stays out of the request, because the server refuses URLs over about 10 KB');
+  assert.deepEqual(scoreFile(linkedScore(link).results,linkedScore(link)),scoreFile([result,result,zero],meta));
+  const old=new URL('https://lilypoint.test/?score='+encodeURIComponent(JSON.stringify(scoreFile([result],meta))));
+  assert.equal(linkedScore(old).name,meta.name,'links made before the fragment still open');
+  assert.equal(linkedScore(new URL('https://lilypoint.test/?p=x#content')),null);
+}
+{
+  let changed,reloads=0;const replaced=[],score='https://lilypoint.test/#score=x';
+  Object.assign(globalThis,{addEventListener:(type,fn)=>{assert.equal(type,'hashchange');changed=fn;},location:{hash:'',reload:()=>reloads++},history:{replaceState:(state,title,url)=>replaced.push(url)}});
+  keepScoreLink();
+  location.hash='#content';changed({oldURL:score});assert.deepEqual([replaced,reloads],[[score],0],'a skip link does not drop the open score');
+  changed({oldURL:'https://lilypoint.test/'});assert.equal(replaced.length,1);
+  location.hash='#score=y';changed({oldURL:score});assert.deepEqual([replaced.length,reloads],[1,1]);
+  location.hash='';changed({oldURL:score});assert.deepEqual([replaced.length,reloads],[1,2],'Back to the plain page opens it');
+  for(const name of ['addEventListener','location','history'])delete globalThis[name];
+}
 let raw=null,deny=false;
 const storage={getItem:()=>raw,setItem:(key,value)=>{assert.equal(key,COLLECTION_KEY);if(deny)throw new Error('quota');raw=value;}};
 const collection=new Collection(()=>storage);collection.add([result],{name:'Suspensions'});
