@@ -88,10 +88,3 @@ export function debounce(fn, ms = 120) {
 	return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
 }
 
-/** Short-lived status text, for "Copied" and friends. */
-export function flash(node, text, ms = 1400) {
-	const old = node.textContent;
-	node.textContent = text;
-	node.disabled = true;
-	setTimeout(() => { node.textContent = old; node.disabled = false; }, ms);
-}
