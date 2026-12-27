@@ -1,5 +1,4 @@
 import { Species } from './species.js';
-import { Note } from '../note.js';
 
 export class SpeciesOne extends Species {
 	protected noteOptions: number[] = [];
@@ -7,10 +6,6 @@ export class SpeciesOne extends Species {
 	private lower: number[] = [];
 	private upper: number[] = [];
 	private count: number = 0;
-
-	generateCounterpoint(cantusFirmus: Note[]): Note[] {
-		return [];
-	}
 
 	chooseNextNote(): number {
 		this.noteOptions = [];
@@ -107,11 +102,6 @@ export class SpeciesOne extends Species {
 			default:
 				return 2;
 		}
-	}
-
-	printImitativeCounterpoint(): void {
-		console.log("Top:\t\t" + this.upper.join("\t"));
-		console.log("Bottom:\t" + this.lower.join("\t"));
 	}
 
 	getImitativeUpper(): number[] {
@@ -213,22 +203,6 @@ export class SpeciesOne extends Species {
 			if (index > -1) {
 				this.noteOptions.splice(index, 1);
 			}
-		}
-	}
-
-	protected m_noSameNote(): void {
-		const index = this.noteOptions.indexOf(this.noteBefore);
-		if (index > -1) {
-			this.noteOptions.splice(index, 1);
-		}
-	}
-
-	protected m_onlyUse1Once(): void {
-		this.previousIntervals.push(this.noteBefore - this.noteBeforeAndBelow + 1);
-
-		const index = this.previousIntervals.indexOf(1);
-		if (index > -1) {
-			this.noteOptions.shift();
 		}
 	}
 }

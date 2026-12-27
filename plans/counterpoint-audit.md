@@ -35,7 +35,7 @@ The validator's `TimedEvent` remains a whole-note-unit adapter for existing fixt
 
 The exporter derives LilyPond tokens from spelling and tick durations, splits spans at barlines, and inserts ties for sounding fragments. It preserves explicit rests and spelling. Score assembly scales copies of normalized solver notes, so it never changes the duration or meaning of a previously returned note.
 
-Modern `Species` now supplies only scale and engine configuration. The old rule flags and helpers live under `src/legacy/`, where the negative-species implementations still use them.
+Modern `Species` now supplies only scale and engine configuration. What the negative-species implementations still use lives under `src/legacy/`; the old rule flags are gone.
 
 ## Numbered work completed, in order
 
